@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem("color-scheme");
+      document.querySelector('meta[name="color-scheme"]').content = saved || "light dark";
+    } catch {}
+  </script>
+  <title>Translate by Nikitamce — Нейросетевые русификаторы игр и модов</title>
+  <meta name="description" content="Каталог литературных нейросетевых переводов игр и модов от Nikitamce: Ace Attorney, WARRIORS: Abyss, Professor Layton, Zelda: Hero of Law, Pokémon Turnabout для PC, Switch, Android, 3DS, NDS, N64 и GBA.">
+  <meta property="og:title" content="Translate by Nikitamce — Русификаторы игр и модов">
+  <meta property="og:description" content="Все переводы, пошаговые инструкции по установке и ссылки для каждой платформы: Telegram, PlayGround.ru, Steam, Google и Яндекс Диск.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#catalog">Перейти к каталогу</a>
+
+  <!-- Декоративное фоновое свечение -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb ambient-orb--gold"></div>
+    <div class="ambient-orb ambient-orb--blue"></div>
+    <div class="ambient-orb ambient-orb--crimson"></div>
+    <div class="ambient-grid"></div>
+  </div>
+
+  <!-- Липкая верхняя панель -->
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="Translate by Nikitamce — на главную">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="36" height="36" fill="none">
+            <rect width="36" height="36" rx="10" fill="url(#brand-bg)"/>
+            <rect x="0.75" y="0.75" width="34.5" height="34.5" rx="9.25" stroke="url(#brand-gold)" stroke-opacity="0.45" stroke-width="1.5"/>
+            <path d="M10 26V10h3.2l8.4 10.6V10h3.2v16h-3L13.2 15.2V26H10Z" fill="url(#brand-gold)"/>
+            <circle cx="27.5" cy="8.5" r="2.6" fill="#4f8cff"/>
+            <defs>
+              <linearGradient id="brand-bg" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#1b2338"/>
+                <stop offset="1" stop-color="#0b0f1a"/>
+              </linearGradient>
+              <linearGradient id="brand-gold" x1="6" y1="6" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#ffe08a"/>
+                <stop offset="0.55" stop-color="#f2b23e"/>
+                <stop offset="1" stop-color="#d47a14"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">Nikitamce</span>
+          <span class="brand-sub">AI Localizations</span>
+        </span>
+      </a>
+
+      <nav class="site-nav" aria-label="Основная навигация">
+        <a href="#catalog" class="nav-link">Каталог</a>
+        <a href="#craft" class="nav-link">О подходе</a>
+        <a href="#faq" class="nav-link">Как ставить</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="quick-search-btn" aria-label="Перейти к поиску (клавиша /)" title="Поиск ( / )">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m20 20-3.5-3.5"/>
+          </svg>
+          <kbd class="kbd-hint">/</kbd>
+        </button>
+
+        <button type="button" class="icon-btn theme-toggle" id="theme-toggle" aria-label="Переключить тему оформления" title="Светлая / тёмная тема">
+          <span class="theme-icon theme-icon--to-light" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+          </span>
+          <span class="theme-icon theme-icon--to-dark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </span>
+          <span class="sr-only theme-label-to-light">Переключить на светлую тему</span>
+          <span class="sr-only theme-label-to-dark">Переключить на тёмную тему</span>
+        </button>
+
+        <a class="btn btn--telegram" href="https://t.me/TranslatebyNikitamce" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+            <path d="M20.665 3.717 2.935 10.554c-1.21.486-1.203 1.161-.222 1.462l4.552 1.42 10.532-6.645c.498-.303.953-.14.579.192l-8.533 7.701-.314 4.692c.46 0 .663-.211.921-.46l2.211-2.15 4.599 3.397c.848.467 1.457.227 1.668-.785l3.019-14.228c.309-1.239-.473-1.8-1.282-1.434Z"/>
+          </svg>
+          <span>Telegram</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Редакционная Hero-витрина -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span>Литературные ИИ-локализации · Шрифты · 2D/3D-графика</span>
+          </div>
+
+          <h1 class="hero-title">
+            Русификаторы игр<br>и модов от <span class="text-gradient">Nikitamce</span>
+          </h1>
+
+          <p class="hero-lead">
+            Переводы с японского оригинала по единому глоссарию, с отрисованными кириллическими шрифтами,
+            перерисованными текстурами и подробными инструкциями для каждой платформы — от ПК и Nintendo Switch до Android, 3DS, NDS, N64 и GBA.
+          </p>
+
+          <div class="hero-cta">
+            <a class="btn btn--primary btn--lg" href="#catalog">
+              <span>Смотреть каталог</span>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14M19 12l-7 7-7-7"/>
+              </svg>
+            </a>
+            <a class="btn btn--ghost btn--lg" href="https://t.me/TranslatebyNikitamce" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                <path d="M20.665 3.717 2.935 10.554c-1.21.486-1.203 1.161-.222 1.462l4.552 1.42 10.532-6.645c.498-.303.953-.14.579.192l-8.533 7.701-.314 4.692c.46 0 .663-.211.921-.46l2.211-2.15 4.599 3.397c.848.467 1.457.227 1.668-.785l3.019-14.228c.309-1.239-.473-1.8-1.282-1.434Z"/>
+              </svg>
+              <span>Канал в Telegram</span>
+            </a>
+          </div>
+
+          <dl class="hero-metrics" id="hero-metrics" aria-label="Сводная статистика каталога">
+            <!-- Заполняется из data/translations.js -->
+          </dl>
+        </div>
+
+        <!-- Интерактивная витрина флагманских релизов -->
+        <aside class="spotlight" aria-label="Избранные переводы">
+          <div class="spotlight-card" id="spotlight-card">
+            <!-- Рендерится через JS -->
+          </div>
+          <div class="spotlight-controls">
+            <div class="spotlight-dots" id="spotlight-dots" role="group" aria-label="Выбор слайда"></div>
+            <button type="button" class="spotlight-pause" id="spotlight-pause" aria-label="Приостановить автопереключение витрины">
+              <svg class="icon-pause" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="4" width="4" height="16" rx="1"/>
+                <rect x="14" y="4" width="4" height="16" rx="1"/>
+              </svg>
+              <svg class="icon-play" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                <path d="M7 4.5v15l12-7.5-12-7.5Z"/>
+              </svg>
+              <span class="pause-label">Пауза</span>
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Каталог переводов -->
+    <section class="catalog-section" id="catalog" aria-labelledby="catalog-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">Библиотека локализаций</span>
+            <h2 class="section-title" id="catalog-heading">Все игры, моды и платформы</h2>
+          </div>
+          <p class="section-meta" id="results-counter" aria-live="polite"></p>
+        </div>
+
+        <!-- Панель поиска и фильтрации -->
+        <div class="toolbar">
+          <div class="toolbar-top">
+            <div class="search-field">
+              <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"/>
+                <path d="m20 20-3.5-3.5"/>
+              </svg>
+              <input
+                type="search"
+                id="search-input"
+                placeholder="Поиск по игре, моду, платформе, движку..."
+                autocomplete="off"
+                aria-label="Поиск по каталогу русификаторов"
+              >
+              <button type="button" class="search-clear" id="search-clear" hidden aria-label="Очистить поиск">×</button>
+            </div>
+
+            <div class="toolbar-right">
+              <div class="segmented" role="group" aria-label="Тип проекта" id="category-filters">
+                <button type="button" class="seg-btn is-active" data-category="all">Все</button>
+                <button type="button" class="seg-btn" data-category="game">Игры</button>
+                <button type="button" class="seg-btn" data-category="mod">Моды / ROM-хаки</button>
+              </div>
+
+              <label class="sort-wrap">
+                <span class="sr-only">Сортировка</span>
+                <select id="sort-select" class="sort-select" aria-label="Сортировка каталога">
+                  <option value="featured">Сначала главные</option>
+                  <option value="newest">Сначала свежие</option>
+                  <option value="platforms">Больше платформ</option>
+                  <option value="alpha">По алфавиту (A–Z)</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <!-- Горизонтальная лента платформ со scrollability-затуханием -->
+          <div class="platform-strip-wrap">
+            <div class="platform-strip" id="platform-filters" role="group" aria-label="Фильтр по платформам">
+              <!-- Генерируется из data/translations.js -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Сетка карточек -->
+        <div class="catalog-grid" id="catalog-grid">
+          <!-- Карточки рендерятся через JS -->
+        </div>
+
+        <!-- Пустое состояние при поиске -->
+        <div class="empty-state" id="empty-state" hidden>
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="21" cy="21" r="13"/>
+              <path d="m31 31 11 11M16 21h10"/>
+            </svg>
+          </div>
+          <h3>Ничего не нашлось</h3>
+          <p>Попробуйте изменить поисковый запрос или сбросить фильтры платформ.</p>
+          <button type="button" class="btn btn--primary" id="reset-filters-btn">Сбросить все фильтры</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Редакционный блок «О подходе» -->
+    <section class="craft-section" id="craft" aria-labelledby="craft-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">Стандарт качества</span>
+            <h2 class="section-title" id="craft-heading">Как создаются эти ИИ-переводы</h2>
+          </div>
+        </div>
+
+        <div class="craft-grid">
+          <article class="craft-card reveal-on-scroll">
+            <div class="craft-num">01</div>
+            <h3>Японский оригинал и глоссарий</h3>
+            <p>
+              Вместо «сырого прогона в чат» используется единая библия проекта: терминология, стиль речи персонажей,
+              обращения и каноничные имена, без потерь смысла и без «японифорнии».
+            </p>
+          </article>
+
+          <article class="craft-card reveal-on-scroll">
+            <div class="craft-num">02</div>
+            <h3>Шрифты и 2D/3D-графика</h3>
+            <p>
+              Подбираются или рисуются с нуля кириллические шрифты с правильной буквой «Ё», перерисовываются логотипы,
+              выкрики в суде, таблички, газеты, улики и экраны обучения.
+            </p>
+          </article>
+
+          <article class="craft-card reveal-on-scroll">
+            <div class="craft-num">03</div>
+            <h3>Чистые патчи и валидация</h3>
+            <p>
+              Перед сборкой тексты проходят автопроверки тегов и длин строк. Там, где это возможно, выпускаются
+              чистые ресурсные моды без DLL, с сохранением достижений Steam и откатом в один клик.
+            </p>
+          </article>
+
+          <article class="craft-card reveal-on-scroll">
+            <div class="craft-num">04</div>
+            <h3>Правки по отзывам игроков</h3>
+            <p>
+              Каждый перевод поддерживается после релиза: если в комментариях Telegram или PlayGround находят
+              опечатку, баг шрифта или особенность консоли — выходят точечные обновления.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Блок с общей памяткой по установке и зеркалам -->
+    <section class="faq-section" id="faq" aria-labelledby="faq-heading">
+      <div class="container">
+        <div class="faq-layout">
+          <div class="faq-intro">
+            <span class="section-kicker">Памятка игрока</span>
+            <h2 class="section-title" id="faq-heading">Куда нажимать и где качать</h2>
+            <p>
+              Откройте любую карточку в каталоге и переключите вкладку нужной платформы — для ПК, Switch, Android,
+              3DS, NDS, N64 и GBA указаны свои ссылки и пошаговая инструкция.
+            </p>
+            <div class="faq-links-legend">
+              <span class="legend-chip legend-chip--tg">Telegram — релизы и файлы</span>
+              <span class="legend-chip legend-chip--pg">PlayGround.ru — обзоры и зеркала</span>
+              <span class="legend-chip legend-chip--steam">Steam — руководства</span>
+              <span class="legend-chip legend-chip--cloud">Google / Яндекс Диск</span>
+            </div>
+          </div>
+
+          <div class="faq-list">
+            <details class="faq-item" open>
+              <summary>Почему у одной игры несколько вкладок платформ?</summary>
+              <div class="faq-body">
+                У каждой платформы — свои архивы, пути установки и требования. Например, для ПК используется патч-пак
+                Steam, для прошитого Switch — структура <code>atmosphere/contents/&lt;TitleID&gt;/romfs</code>, а для
+                Android — готовый APK или связка APK + OBB. Внутри карточки переключайтесь между платформами в один клик.
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>Что означают кнопки с пометкой «Скоро»?</summary>
+              <div class="faq-body">
+                Это зарезервированные слоты под дополнительные зеркала (Google Диск, Яндекс Диск, руководство Steam или
+                страницу PlayGround.ru), которые ещё не опубликованы для конкретной платформы. Активные ссылки всегда
+                выделены цветом и идут первыми.
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>Как сообщить об опечатке или проблеме запуска?</summary>
+              <div class="faq-body">
+                Нажмите «Комментарии в ТГ» внутри карточки нужного перевода и приложите скриншот проблемного места
+                (для Android и консолей укажите модель устройства и версию ОС / прошивки). Это самый быстрый способ
+                получить исправление.
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>Не сломает ли русификатор достижения Steam или сохранения?</summary>
+              <div class="faq-body">
+                Все ПК-переводы серий Ace Attorney не модифицируют исполняемые файлы и не добавляют сторонние DLL,
+                поэтому достижения Steam и сохранения работают штатно. Для WARRIORS: Abyss встроен автобэкап оригиналов
+                и откат в один клик.
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <strong>Translate by Nikitamce</strong>
+        <p>Каталог нейросетевых переводов игр и модов. Все права на оригинальные игры и торговые марки принадлежат их правообладателям.</p>
+      </div>
+      <div class="footer-actions">
+        <a class="footer-link" href="https://t.me/TranslatebyNikitamce" target="_blank" rel="noopener noreferrer">Telegram-канал</a>
+        <a class="footer-link" href="https://github.com/Nikitamce/MyUserScripts" target="_blank" rel="noopener noreferrer">GitHub репозиторий</a>
+        <a class="footer-link" href="#top">Наверх ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Нативный верхнеуровневый <dialog> с карточкой игры, вкладками платформ, ссылками и установкой -->
+  <dialog id="game-dialog" class="game-dialog" closedby="any" aria-labelledby="dialog-title">
+    <div class="dialog-shell" id="dialog-content">
+      <!-- Рендерится динамически при открытии -->
+    </div>
+  </dialog>
+
+  <!-- Всплывающее уведомление (копирование пути / ссылки) -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="data/translations.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

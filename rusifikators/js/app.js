@@ -1,0 +1,996 @@
+(() => {
+  "use strict";
+
+  const DATA = window.CATALOG_DATA;
+  if (!DATA) return;
+
+  /* ========================================================================
+     1. Dark / Light Theme Toggle (Modern Web Guidance compliant)
+     ======================================================================== */
+  const metaColorScheme = document.querySelector('meta[name="color-scheme"]');
+  const themeToggleBtn = document.getElementById("theme-toggle");
+
+  function getSystemScheme() {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  function getStoredScheme() {
+    try {
+      const val = localStorage.getItem("color-scheme");
+      return val === "dark" || val === "light" ? val : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function getRenderedScheme() {
+    return getStoredScheme() ?? getSystemScheme();
+  }
+
+  function applyColorScheme(value) {
+    metaColorScheme.content = value || "light dark";
+  }
+
+  themeToggleBtn?.addEventListener("click", () => {
+    const target = getRenderedScheme() === "dark" ? "light" : "dark";
+    const system = getSystemScheme();
+    try {
+      if (target === system) {
+        localStorage.removeItem("color-scheme");
+        applyColorScheme("light dark");
+      } else {
+        localStorage.setItem("color-scheme", target);
+        applyColorScheme(target);
+      }
+    } catch {
+      applyColorScheme(target);
+    }
+  });
+
+  window.addEventListener("storage", (e) => {
+    if (e.key === "color-scheme") {
+      applyColorScheme(e.newValue === "dark" || e.newValue === "light" ? e.newValue : "light dark");
+    }
+  });
+
+  /* ========================================================================
+     2. Helpers & SVG Icons
+     ======================================================================== */
+  const esc = (str) =>
+    String(str ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#39;");
+
+  const LINK_STYLE_META = {
+    telegram: {
+      color: "#2aabee",
+      icon: `<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M20.665 3.717 2.935 10.554c-1.21.486-1.203 1.161-.222 1.462l4.552 1.42 10.532-6.645c.498-.303.953-.14.579.192l-8.533 7.701-.314 4.692c.46 0 .663-.211.921-.46l2.211-2.15 4.599 3.397c.848.467 1.457.227 1.668-.785l3.019-14.228c.309-1.239-.473-1.8-1.282-1.434Z"/></svg>`,
+    },
+    telegramComments: {
+      color: "#38bdf8",
+      icon: `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+    },
+    playground: {
+      color: "#f97316",
+      icon: `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="4"/><path d="M7 12h4M9 10v4M15.5 11h.01M17.5 13h.01"/></svg>`,
+    },
+    steam: {
+      color: "#66c0f4",
+      icon: `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="15" cy="9" r="3"/><circle cx="8.5" cy="15.5" r="2.5"/><path d="M12.9 11.1 10.3 13.7M3 13l4 1.5"/></svg>`,
+    },
+    gdrive: {
+      color: "#22c55e",
+      icon: `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 3.5h7l6 10.5-3.5 6H6l-3.5-6 6-10.5Z"/><path d="M8.5 3.5 15 14H2.5M15.5 3.5 9 14l3.5 6"/></svg>`,
+    },
+    yadisk: {
+      color: "#eab308",
+      icon: `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>`,
+    },
+  };
+
+  const EXTERNAL_ARROW = `<svg class="res-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>`;
+
+  let toastTimer = null;
+  const toastEl = document.getElementById("toast");
+
+  function showToast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.hidden = true;
+    }, 2400);
+  }
+
+  async function copyText(text, successMsg = "Скопировано в буфер обмена") {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(successMsg);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+      showToast(successMsg);
+    }
+  }
+
+  /* ========================================================================
+     3. Hero Metrics & Featured Spotlight Carousel (with WCAG Pause Control)
+     ======================================================================== */
+  function renderHeroMetrics() {
+    const metricsEl = document.getElementById("hero-metrics");
+    if (!metricsEl) return;
+
+    const totalGames = DATA.items.length;
+    const totalBuilds = DATA.items.reduce((acc, item) => acc + item.platforms.length, 0);
+    const uniquePlatforms = new Set(DATA.items.flatMap((i) => i.platforms.map((p) => p.id))).size;
+
+    const metrics = [
+      { value: String(totalGames), label: "Игр и модов" },
+      { value: String(uniquePlatforms), label: "Платформ" },
+      { value: String(totalBuilds), label: "Сборок по платформам" },
+      { value: DATA.site.totalLinesEstimate, label: "Переведённых реплик" },
+    ];
+
+    metricsEl.innerHTML = metrics
+      .map(
+        (m) => `
+        <div class="metric-item">
+          <dd>${esc(m.value)}</dd>
+          <dt>${esc(m.label)}</dt>
+        </div>`
+      )
+      .join("");
+  }
+
+  const featuredItems = DATA.items.filter((i) => i.featured);
+  let spotlightIndex = 0;
+  let spotlightPaused = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let spotlightTimer = null;
+
+  const spotlightCardEl = document.getElementById("spotlight-card");
+  const spotlightDotsEl = document.getElementById("spotlight-dots");
+  const spotlightPauseBtn = document.getElementById("spotlight-pause");
+
+  function renderSpotlight(idx) {
+    if (!spotlightCardEl || !featuredItems.length) return;
+    spotlightIndex = (idx + featuredItems.length) % featuredItems.length;
+    const item = featuredItems[spotlightIndex];
+
+    spotlightCardEl.style.setProperty("--spot-accent", item.accent);
+    spotlightCardEl.innerHTML = `
+      <img class="spotlight-bg" src="${esc(item.cover)}" alt="" loading="eager" style="object-position: ${esc(item.coverPosition || "50% 25%")}">
+      <div class="spotlight-scrim" aria-hidden="true"></div>
+      <div class="spotlight-body">
+        <div class="spotlight-top-row">
+          <span class="spotlight-badge">★ Флагман · ${esc(item.version)}</span>
+          <span class="spotlight-badge">${esc(item.categoryLabel)}</span>
+        </div>
+        ${
+          item.logo
+            ? `<img class="spotlight-logo" src="${esc(item.logo)}" alt="${esc(item.title)}">`
+            : `<h2 class="spotlight-title">${esc(item.title)}</h2>`
+        }
+        ${item.logo ? `<h2 class="sr-only">${esc(item.title)}</h2>` : ""}
+        <p class="spotlight-desc">${esc(item.shortDesc)}</p>
+        <div class="spotlight-footer">
+          <div class="spotlight-platforms">
+            ${item.platforms
+              .map((p) => {
+                const meta = DATA.platformsMeta[p.id];
+                return `<span class="spot-pill">${esc(meta ? meta.short : p.id)}</span>`;
+              })
+              .join("")}
+          </div>
+          <button type="button" class="btn btn--primary" data-open-game="${esc(item.id)}">
+            <span>Ссылки и установка</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    `;
+
+    if (spotlightDotsEl) {
+      spotlightDotsEl.innerHTML = featuredItems
+        .map(
+          (f, i) => `
+          <button
+            type="button"
+            class="spot-dot ${i === spotlightIndex ? "is-active" : ""}"
+            aria-label="Показать ${esc(f.title)}"
+            aria-current="${i === spotlightIndex ? "true" : "false"}"
+            data-spot-idx="${i}"
+          ></button>`
+        )
+        .join("");
+    }
+  }
+
+  function syncSpotlightPauseUI() {
+    if (!spotlightPauseBtn) return;
+    spotlightPauseBtn.dataset.paused = String(spotlightPaused);
+    spotlightPauseBtn.setAttribute(
+      "aria-label",
+      spotlightPaused ? "Возобновить автопереключение витрины" : "Приостановить автопереключение витрины"
+    );
+    const label = spotlightPauseBtn.querySelector(".pause-label");
+    if (label) label.textContent = spotlightPaused ? "Пуск" : "Пауза";
+  }
+
+  function resetSpotlightTimer() {
+    clearInterval(spotlightTimer);
+    if (!spotlightPaused && featuredItems.length > 1) {
+      spotlightTimer = setInterval(() => {
+        renderSpotlight(spotlightIndex + 1);
+      }, 6500);
+    }
+  }
+
+  spotlightDotsEl?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-spot-idx]");
+    if (!btn) return;
+    renderSpotlight(Number(btn.dataset.spotIdx));
+    resetSpotlightTimer();
+  });
+
+  spotlightPauseBtn?.addEventListener("click", () => {
+    spotlightPaused = !spotlightPaused;
+    syncSpotlightPauseUI();
+    resetSpotlightTimer();
+  });
+
+  spotlightCardEl?.addEventListener("mouseenter", () => clearInterval(spotlightTimer));
+  spotlightCardEl?.addEventListener("mouseleave", () => resetSpotlightTimer());
+
+  /* ========================================================================
+     4. Filtering, Searching, Sorting & View Transitions
+     ======================================================================== */
+  const state = {
+    query: "",
+    category: "all",
+    platform: "all",
+    sort: "featured",
+  };
+
+  const searchInput = document.getElementById("search-input");
+  const searchClearBtn = document.getElementById("search-clear");
+  const quickSearchBtn = document.getElementById("quick-search-btn");
+  const categoryFiltersEl = document.getElementById("category-filters");
+  const platformFiltersEl = document.getElementById("platform-filters");
+  const sortSelect = document.getElementById("sort-select");
+  const catalogGridEl = document.getElementById("catalog-grid");
+  const resultsCounterEl = document.getElementById("results-counter");
+  const emptyStateEl = document.getElementById("empty-state");
+  const resetFiltersBtn = document.getElementById("reset-filters-btn");
+
+  function renderPlatformFilterChips() {
+    if (!platformFiltersEl) return;
+
+    const counts = { all: DATA.items.length };
+    for (const item of DATA.items) {
+      for (const p of item.platforms) {
+        counts[p.id] = (counts[p.id] || 0) + 1;
+      }
+    }
+
+    const chips = [
+      { id: "all", label: "Все платформы", color: "var(--accent)", count: counts.all },
+      ...Object.values(DATA.platformsMeta)
+        .filter((pm) => counts[pm.id] > 0)
+        .map((pm) => ({
+          id: pm.id,
+          label: pm.label,
+          color: pm.color,
+          count: counts[pm.id],
+        })),
+    ];
+
+    platformFiltersEl.innerHTML = chips
+      .map(
+        (c) => `
+        <button
+          type="button"
+          class="platform-chip ${state.platform === c.id ? "is-active" : ""}"
+          data-platform="${esc(c.id)}"
+          style="--chip-color: ${esc(c.color)}"
+          aria-pressed="${state.platform === c.id}"
+        >
+          <span class="chip-dot" aria-hidden="true"></span>
+          <span>${esc(c.label)}</span>
+          <span class="chip-count">${c.count}</span>
+        </button>`
+      )
+      .join("");
+  }
+
+  function getFilteredItems() {
+    const q = state.query.trim().toLowerCase();
+
+    const filtered = DATA.items.filter((item) => {
+      if (state.category !== "all" && item.category !== state.category) return false;
+      if (state.platform !== "all" && !item.platforms.some((p) => p.id === state.platform)) return false;
+
+      if (q) {
+        const haystack = [
+          item.title,
+          item.subtitle,
+          item.shortDesc,
+          item.engine,
+          item.categoryLabel,
+          ...item.tags,
+          ...item.platforms.map((p) => `${p.name} ${p.id} ${p.format} ${p.compatibility}`),
+        ]
+          .join(" ")
+          .toLowerCase();
+        return haystack.includes(q);
+      }
+      return true;
+    });
+
+    const sorted = [...filtered];
+    if (state.sort === "featured") {
+      sorted.sort((a, b) => a.order - b.order);
+    } else if (state.sort === "newest") {
+      sorted.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.order - b.order);
+    } else if (state.sort === "platforms") {
+      sorted.sort((a, b) => b.platforms.length - a.platforms.length || a.order - b.order);
+    } else if (state.sort === "alpha") {
+      sorted.sort((a, b) => a.title.localeCompare(b.title, "ru"));
+    }
+    return sorted;
+  }
+
+  function getActiveSourceBadges(item) {
+    const types = new Set();
+    for (const p of item.platforms) {
+      for (const l of p.links) {
+        if (l.url) types.add(l.type);
+      }
+    }
+    const badges = [];
+    if (types.has("telegram") || types.has("telegramComments")) {
+      badges.push(`<span class="source-dot source-dot--tg" title="Есть ссылка на Telegram">TG</span>`);
+    }
+    if (types.has("playground")) {
+      badges.push(`<span class="source-dot source-dot--pg" title="Есть страница на PlayGround.ru">PG</span>`);
+    }
+    if (types.has("steam")) {
+      badges.push(`<span class="source-dot source-dot--steam" title="Есть руководство Steam">ST</span>`);
+    }
+    if (types.has("gdrive") || types.has("yadisk")) {
+      badges.push(`<span class="source-dot source-dot--cloud" title="Есть облачное зеркало">☁</span>`);
+    }
+    return badges.join("");
+  }
+
+  function renderCatalogDOM() {
+    const list = getFilteredItems();
+    if (resultsCounterEl) {
+      resultsCounterEl.textContent = `Показано ${list.length} из ${DATA.items.length}`;
+    }
+
+    if (emptyStateEl) {
+      emptyStateEl.hidden = list.length > 0;
+    }
+
+    if (!catalogGridEl) return;
+
+    catalogGridEl.innerHTML = list
+      .map((item) => {
+        const platButtons = item.platforms
+          .map((p) => {
+            const pm = DATA.platformsMeta[p.id];
+            return `
+              <button
+                type="button"
+                class="card-plat-btn"
+                style="--plat-color: ${esc(pm ? pm.color : item.accent)}"
+                data-open-game="${esc(item.id)}"
+                data-open-platform="${esc(p.id)}"
+                title="Открыть ссылки и установку для ${esc(p.name)}"
+              >
+                <span class="card-plat-dot" aria-hidden="true"></span>
+                <span>${esc(pm ? pm.short : p.id)}</span>
+              </button>`;
+          })
+          .join("");
+
+        return `
+          <article
+            class="game-card"
+            style="--card-accent: ${esc(item.accent)}; --cover-pos: ${esc(item.coverPosition || "50% 30%")}; view-transition-name: card-${esc(item.id)}"
+          >
+            <div class="card-media" data-open-game="${esc(item.id)}">
+              <img class="card-cover" src="${esc(item.cardCover || item.cover)}" alt="Обложка ${esc(item.title)}" loading="lazy">
+              <div class="card-media-scrim" aria-hidden="true"></div>
+              <div class="card-badges-top">
+                <span class="badge badge--category">${esc(item.categoryLabel)}</span>
+                <span class="badge ${item.status === "beta" ? "badge--beta" : "badge--version"}">${esc(item.version)}</span>
+              </div>
+              ${
+                item.logo
+                  ? `<div class="card-logo-wrap"><img class="card-game-logo" src="${esc(item.logo)}" alt="" loading="lazy"></div>`
+                  : ""
+              }
+            </div>
+
+            <div class="card-body">
+              <button type="button" class="card-title-btn" data-open-game="${esc(item.id)}">
+                <h3 class="card-title">${esc(item.title)}</h3>
+                <p class="card-subtitle">${esc(item.subtitle)}</p>
+              </button>
+
+              <p class="card-desc">${esc(item.shortDesc)}</p>
+
+              <div class="card-platforms" aria-label="Доступные платформы">
+                ${platButtons}
+              </div>
+
+              <div class="card-footer">
+                <div class="card-sources" aria-label="Доступные площадки">
+                  ${getActiveSourceBadges(item)}
+                </div>
+                <button type="button" class="card-open-btn" data-open-game="${esc(item.id)}">
+                  <span>Открыть</span>
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+                </button>
+              </div>
+            </div>
+          </article>`;
+      })
+      .join("");
+  }
+
+  function updateCatalog(animate = true) {
+    const canTransition =
+      animate &&
+      typeof document.startViewTransition === "function" &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (canTransition) {
+      document.startViewTransition(() => renderCatalogDOM());
+    } else {
+      renderCatalogDOM();
+    }
+  }
+
+  // Pointer spotlight tracking on cards
+  catalogGridEl?.addEventListener("pointermove", (e) => {
+    const card = e.target.closest(".game-card");
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+    card.style.setProperty("--my", `${e.clientY - rect.top}px`);
+  });
+
+  // Category filter
+  categoryFiltersEl?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-category]");
+    if (!btn) return;
+    state.category = btn.dataset.category;
+    for (const b of categoryFiltersEl.querySelectorAll("[data-category]")) {
+      b.classList.toggle("is-active", b === btn);
+    }
+    updateCatalog(true);
+  });
+
+  // Platform filter
+  platformFiltersEl?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-platform]");
+    if (!btn) return;
+    state.platform = btn.dataset.platform;
+    for (const b of platformFiltersEl.querySelectorAll("[data-platform]")) {
+      const active = b === btn;
+      b.classList.toggle("is-active", active);
+      b.setAttribute("aria-pressed", String(active));
+    }
+    btn.scrollIntoView({ block: "nearest", inline: "nearest" });
+    updateCatalog(true);
+  });
+
+  // Search input
+  let searchDebounce = null;
+  searchInput?.addEventListener("input", () => {
+    state.query = searchInput.value;
+    if (searchClearBtn) searchClearBtn.hidden = !state.query;
+    clearTimeout(searchDebounce);
+    searchDebounce = setTimeout(() => updateCatalog(false), 120);
+  });
+
+  searchClearBtn?.addEventListener("click", () => {
+    searchInput.value = "";
+    state.query = "";
+    searchClearBtn.hidden = true;
+    searchInput.focus();
+    updateCatalog(true);
+  });
+
+  sortSelect?.addEventListener("change", () => {
+    state.sort = sortSelect.value;
+    updateCatalog(true);
+  });
+
+  resetFiltersBtn?.addEventListener("click", () => {
+    state.query = "";
+    state.category = "all";
+    state.platform = "all";
+    state.sort = "featured";
+    if (searchInput) searchInput.value = "";
+    if (searchClearBtn) searchClearBtn.hidden = true;
+    if (sortSelect) sortSelect.value = "featured";
+    for (const b of categoryFiltersEl.querySelectorAll("[data-category]")) {
+      b.classList.toggle("is-active", b.dataset.category === "all");
+    }
+    renderPlatformFilterChips();
+    updateCatalog(true);
+  });
+
+  quickSearchBtn?.addEventListener("click", () => {
+    document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" });
+    setTimeout(() => searchInput?.focus(), 250);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const tag = document.activeElement?.tagName;
+      if (tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT" && !dialog?.open) {
+        e.preventDefault();
+        searchInput?.focus();
+      }
+    }
+  });
+
+  /* ========================================================================
+     5. Native <dialog> Modal with Platform Tabs & Top-Layer Exit Fallbacks
+     ======================================================================== */
+  const dialog = document.getElementById("game-dialog");
+  const dialogContent = document.getElementById("dialog-content");
+  let activeGameId = null;
+  let activePlatformId = null;
+
+  // Modern Web Guidance: reliable probe for discrete display transition support
+  let supportsDisplayTransition;
+  function canTransitionDisplay() {
+    if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+    if (!window.CSS?.supports?.("transition-behavior", "allow-discrete") || !document.body) {
+      return false;
+    }
+    const probe = document.createElement("div");
+    probe.style.cssText = "transition: display 1s allow-discrete !important; display: block;";
+    document.body.appendChild(probe);
+    getComputedStyle(probe).display;
+    probe.style.display = "none";
+    supportsDisplayTransition = getComputedStyle(probe).display === "block";
+    probe.remove();
+    return supportsDisplayTransition;
+  }
+
+  function supportsTopLayerExit() {
+    return Boolean(window.CSS?.supports?.("overlay", "auto")) && canTransitionDisplay();
+  }
+
+  async function closeGameDialog() {
+    if (!dialog || !dialog.open) return;
+    if (!supportsTopLayerExit()) {
+      dialog.setAttribute("data-closing", "");
+      const animations = dialog.getAnimations({ subtree: true });
+      if (animations.length > 0) {
+        await Promise.race([
+          Promise.allSettled(animations.map((a) => a.finished)),
+          new Promise((r) => setTimeout(r, 450)),
+        ]);
+      }
+      if (!dialog.hasAttribute("data-closing")) return;
+      dialog.removeAttribute("data-closing");
+    }
+    dialog.close();
+  }
+
+  if (dialog) {
+    dialog.addEventListener("cancel", (e) => {
+      e.preventDefault();
+      closeGameDialog();
+    });
+
+    dialog.addEventListener("close", () => {
+      dialog.returnValue = "";
+      activeGameId = null;
+      activePlatformId = null;
+      if (location.hash.startsWith("#game/")) {
+        history.replaceState(null, "", location.pathname + location.search);
+      }
+    });
+
+    // Fallback for browsers without native closedby="any"
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+      const isOutside = (e) => {
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      dialog.addEventListener("pointerdown", (e) => {
+        pressedOutside = isOutside(e);
+      });
+      dialog.addEventListener("pointerup", (e) => {
+        if (pressedOutside && isOutside(e)) closeGameDialog();
+      });
+    }
+  }
+
+  function renderPlatformPanelMarkup(item, platform, isSelected) {
+    // Sort active links first, placeholders after
+    const sortedLinks = [...platform.links].sort((a, b) => Number(Boolean(b.url)) - Number(Boolean(a.url)));
+
+    const linksHTML = sortedLinks
+      .map((link) => {
+        const styleMeta = LINK_STYLE_META[link.type] || { color: item.accent, icon: "" };
+        if (link.url) {
+          return `
+            <a
+              class="res-link"
+              href="${esc(link.url)}"
+              target="_blank"
+              rel="noopener noreferrer"
+              style="--res-color: ${esc(styleMeta.color)}"
+            >
+              <span class="res-icon">${styleMeta.icon}</span>
+              <span class="res-info">
+                <span class="res-label">${esc(link.label)}</span>
+                <span class="res-note">${esc(link.note)}</span>
+              </span>
+              ${EXTERNAL_ARROW}
+            </a>`;
+        }
+        return `
+          <div
+            class="res-link res-link--placeholder"
+            style="--res-color: ${esc(styleMeta.color)}"
+            aria-disabled="true"
+            title="Ссылка пока не добавлена — можно указать в data/translations.js"
+          >
+            <span class="res-icon">${styleMeta.icon}</span>
+            <span class="res-info">
+              <span class="res-label">${esc(link.label)}</span>
+              <span class="res-note">${esc(link.note || "Ссылка будет добавлена позже")}</span>
+            </span>
+            <span class="res-badge-soon">Скоро</span>
+          </div>`;
+      })
+      .join("");
+
+    const stepsHTML = platform.installSteps
+      .map(
+        (step) => `
+        <li class="install-step">
+          <div>
+            <h4>${esc(step.title)}</h4>
+            <p>${esc(step.text)}</p>
+            ${
+              step.code
+                ? `<div class="copy-code-row">
+                     <code>${esc(step.code)}</code>
+                     <button type="button" class="copy-btn" data-copy-text="${esc(step.code)}">Копировать</button>
+                   </div>`
+                : ""
+            }
+          </div>
+        </li>`
+      )
+      .join("");
+
+    const panelId = `panel-${item.id}-${platform.id}`;
+    const tabId = `tab-${item.id}-${platform.id}`;
+
+    return `
+      <div
+        class="platform-panel"
+        role="tabpanel"
+        id="${esc(panelId)}"
+        aria-labelledby="${esc(tabId)}"
+        data-panel-platform="${esc(platform.id)}"
+        ${isSelected ? 'tabindex="0"' : 'hidden="until-found"'}
+      >
+        <div class="platform-panel-inner">
+          <div class="platform-meta-grid">
+            <div class="pmeta-cell">
+              <span class="pmeta-label">Версия</span>
+              <span class="pmeta-val">${esc(platform.version)}</span>
+            </div>
+            <div class="pmeta-cell">
+              <span class="pmeta-label">Размер</span>
+              <span class="pmeta-val">${esc(platform.size)}</span>
+            </div>
+            <div class="pmeta-cell">
+              <span class="pmeta-label">Формат</span>
+              <span class="pmeta-val">${esc(platform.format)}</span>
+            </div>
+          </div>
+
+          <p class="platform-compat"><strong>Совместимость:</strong> ${esc(platform.compatibility)}</p>
+          <p style="margin:0;color:var(--text-muted);font-size:0.9rem;">${esc(platform.summary)}</p>
+
+          <div>
+            <h3 class="links-section-title">Ссылки для этой платформы</h3>
+            <div class="links-grid">${linksHTML}</div>
+          </div>
+
+          <div>
+            <h3 class="links-section-title">Инструкция по установке</h3>
+            <ol class="install-steps">${stepsHTML}</ol>
+          </div>
+
+          ${platform.notes ? `<p class="platform-note"><strong>Примечание:</strong> ${esc(platform.notes)}</p>` : ""}
+        </div>
+      </div>`;
+  }
+
+  function selectModalPlatform(platformId) {
+    if (!dialogContent || !activeGameId) return;
+    activePlatformId = platformId;
+
+    const tabs = [...dialogContent.querySelectorAll('[role="tab"]')];
+    const panels = [...dialogContent.querySelectorAll('[role="tabpanel"]')];
+
+    for (const tab of tabs) {
+      const selected = tab.dataset.tabPlatform === platformId;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      if (selected) tab.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+
+    for (const panel of panels) {
+      const selected = panel.dataset.panelPlatform === platformId;
+      if (selected) {
+        panel.removeAttribute("hidden");
+        panel.tabIndex = 0;
+      } else {
+        panel.setAttribute("hidden", "until-found");
+        panel.removeAttribute("tabindex");
+      }
+    }
+
+    history.replaceState(null, "", `#game/${activeGameId}/${platformId}`);
+  }
+
+  function openGameDialog(gameId, preferredPlatformId = null) {
+    const item = DATA.items.find((i) => i.id === gameId);
+    if (!item || !dialog || !dialogContent) return;
+
+    const initialPlat =
+      (preferredPlatformId && item.platforms.some((p) => p.id === preferredPlatformId)
+        ? preferredPlatformId
+        : state.platform !== "all" && item.platforms.some((p) => p.id === state.platform)
+        ? state.platform
+        : item.platforms[0].id);
+
+    activeGameId = item.id;
+    activePlatformId = initialPlat;
+
+    const tabsHTML = item.platforms
+      .map((p) => {
+        const pm = DATA.platformsMeta[p.id];
+        const selected = p.id === initialPlat;
+        return `
+          <button
+            type="button"
+            role="tab"
+            class="platform-tab"
+            id="tab-${esc(item.id)}-${esc(p.id)}"
+            data-tab-platform="${esc(p.id)}"
+            aria-selected="${selected}"
+            tabindex="${selected ? "0" : "-1"}"
+            style="--tab-accent: ${esc(pm ? pm.color : item.accent)}"
+          >
+            <span class="card-plat-dot" style="--plat-color: ${esc(pm ? pm.color : item.accent)}" aria-hidden="true"></span>
+            <span>${esc(p.name)}</span>
+          </button>`;
+      })
+      .join("");
+
+    const panelsHTML = item.platforms
+      .map((p) => renderPlatformPanelMarkup(item, p, p.id === initialPlat))
+      .join("");
+
+    dialogContent.innerHTML = `
+      <div class="dialog-hero" style="--cover-pos: ${esc(item.coverPosition || "50% 25%")}">
+        <img class="dialog-hero-img" src="${esc(item.cover)}" alt="">
+        <div class="dialog-hero-scrim" aria-hidden="true"></div>
+
+        <div class="dialog-top-bar">
+          <span class="badge badge--category">${esc(item.categoryLabel)} · ${esc(item.statusLabel)}</span>
+          <div class="dialog-top-actions">
+            <button type="button" class="dialog-action-btn" id="dialog-share-btn" title="Скопировать прямую ссылку">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+              <span>Ссылка</span>
+            </button>
+            <button type="button" class="dialog-action-btn" id="dialog-close-btn" aria-label="Закрыть окно" autofocus>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
+
+        ${item.logo ? `<img class="dialog-logo" src="${esc(item.logo)}" alt="">` : ""}
+        <h1 class="dialog-title" id="dialog-title">${esc(item.title)}</h1>
+        <p class="dialog-subtitle">${esc(item.subtitle)}</p>
+      </div>
+
+      <div class="dialog-content">
+        <div class="dialog-stats">
+          ${item.stats
+            .map(
+              (s) => `
+              <div class="stat-box">
+                <span class="stat-box-label">${esc(s.label)}</span>
+                <span class="stat-box-value">${esc(s.value)}</span>
+              </div>`
+            )
+            .join("")}
+        </div>
+
+        <div class="dialog-overview">
+          <p>${esc(item.fullDesc)}</p>
+          <ul class="highlights-list">
+            ${item.highlights.map((h) => `<li>${esc(h)}</li>`).join("")}
+          </ul>
+        </div>
+
+        <section class="platform-tabs-block" aria-label="Выбор платформы и установка">
+          <h2 class="platform-tabs-heading">Платформы, ссылки и установка</h2>
+          <div class="platform-tablist" role="tablist" aria-label="Доступные платформы">
+            ${tabsHTML}
+          </div>
+          <div class="platform-panels">
+            ${panelsHTML}
+          </div>
+        </section>
+      </div>
+    `;
+
+    // Sync find-in-page beforematch on hidden="until-found" panels
+    for (const panel of dialogContent.querySelectorAll('[role="tabpanel"]')) {
+      panel.addEventListener("beforematch", () => {
+        selectModalPlatform(panel.dataset.panelPlatform);
+      });
+    }
+
+    dialogContent.scrollTop = 0;
+    history.replaceState(null, "", `#game/${item.id}/${initialPlat}`);
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+  }
+
+  // Event delegation inside modal
+  dialogContent?.addEventListener("click", (e) => {
+    if (e.target.closest("#dialog-close-btn")) {
+      closeGameDialog();
+      return;
+    }
+
+    if (e.target.closest("#dialog-share-btn")) {
+      const shareUrl = `${location.origin}${location.pathname}#game/${activeGameId}/${activePlatformId}`;
+      copyText(shareUrl, "Прямая ссылка на русификатор скопирована!");
+      return;
+    }
+
+    const tab = e.target.closest('[role="tab"]');
+    if (tab) {
+      selectModalPlatform(tab.dataset.tabPlatform);
+      return;
+    }
+
+    const copyBtn = e.target.closest("[data-copy-text]");
+    if (copyBtn) {
+      copyText(copyBtn.dataset.copyText, "Путь / имя файла скопировано!");
+    }
+  });
+
+  // Keyboard arrow navigation for accessible platform tablist
+  dialogContent?.addEventListener("keydown", (e) => {
+    const tab = e.target.closest('[role="tab"]');
+    if (!tab) return;
+    const tabs = [...dialogContent.querySelectorAll('[role="tab"]')];
+    const idx = tabs.indexOf(tab);
+    if (idx < 0) return;
+
+    let nextIdx = null;
+    if (e.key === "ArrowRight") nextIdx = (idx + 1) % tabs.length;
+    else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + tabs.length) % tabs.length;
+    else if (e.key === "Home") nextIdx = 0;
+    else if (e.key === "End") nextIdx = tabs.length - 1;
+
+    if (nextIdx !== null) {
+      e.preventDefault();
+      tabs[nextIdx].focus();
+      selectModalPlatform(tabs[nextIdx].dataset.tabPlatform);
+    }
+  });
+
+  // Global delegation for opening any game card / platform chip / spotlight CTA
+  document.addEventListener("click", (e) => {
+    const trigger = e.target.closest("[data-open-game]");
+    if (!trigger) return;
+    e.preventDefault();
+    openGameDialog(trigger.dataset.openGame, trigger.dataset.openPlatform || null);
+  });
+
+  /* ========================================================================
+     6. Fallbacks for Scroll-Driven Animations & Horizontal Scroll Fades
+     ======================================================================== */
+  function initScrollFallbacks() {
+    const prefersMotion = window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
+
+    if (
+      prefersMotion &&
+      !CSS.supports("(animation-timeline: view()) and (animation-range: entry)")
+    ) {
+      const revealEls = document.querySelectorAll(".reveal-on-scroll");
+      revealEls.forEach((el) => el.classList.add("reveal-fallback"));
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-visible");
+              io.unobserve(entry.target);
+            }
+          }
+        },
+        { threshold: 0.12 }
+      );
+      revealEls.forEach((el) => io.observe(el));
+    }
+
+    if (!CSS.supports("animation-timeline", "scroll()") && platformFiltersEl) {
+      const first = platformFiltersEl.firstElementChild;
+      const last = platformFiltersEl.lastElementChild;
+      if (first && last) {
+        const scrollerObserver = new IntersectionObserver(
+          (entries) => {
+            for (const { target, intersectionRatio } of entries) {
+              platformFiltersEl.classList.toggle(
+                target === first ? "more-start" : "more-end",
+                intersectionRatio < 1
+              );
+            }
+          },
+          { root: platformFiltersEl, threshold: 1, rootMargin: "1px" }
+        );
+        scrollerObserver.observe(first);
+        scrollerObserver.observe(last);
+      }
+    }
+  }
+
+  /* ========================================================================
+     7. Deep Link Support (#game/<id>/<platform>)
+     ======================================================================== */
+  function openFromHash() {
+    const match = location.hash.match(/^#game\/([^/]+)(?:\/([^/]+))?$/);
+    if (match) {
+      openGameDialog(decodeURIComponent(match[1]), match[2] ? decodeURIComponent(match[2]) : null);
+    }
+  }
+
+  window.addEventListener("hashchange", openFromHash);
+
+  /* ========================================================================
+     Init
+     ======================================================================== */
+  renderHeroMetrics();
+  renderPlatformFilterChips();
+  renderSpotlight(0);
+  syncSpotlightPauseUI();
+  resetSpotlightTimer();
+  renderCatalogDOM();
+  initScrollFallbacks();
+  openFromHash();
+})();
