@@ -301,7 +301,7 @@
   const state = {
     query: "",
     category: "all",
-    platform: "all",
+    platforms: new Set(), // empty Set = all platforms
     sort: "featured",
   };
 
@@ -309,59 +309,144 @@
   const searchClearBtn = document.getElementById("search-clear");
   const quickSearchBtn = document.getElementById("quick-search-btn");
   const categoryFiltersEl = document.getElementById("category-filters");
-  const platformFiltersEl = document.getElementById("platform-filters");
+  const allPlatformsBtn = document.getElementById("all-platforms-btn");
+  const allPlatformsCountEl = document.getElementById("all-platforms-count");
+  const platformTriggerBtn = document.getElementById("platform-dropdown-trigger");
+  const platformTriggerLabel = document.getElementById("platform-trigger-label");
+  const platformSelectedCountEl = document.getElementById("platform-selected-count");
+  const selectedPlatformsRow = document.getElementById("selected-platforms-row");
+  const platformPopover = document.getElementById("platform-popover");
+  const platformCheckboxList = document.getElementById("platform-checkbox-list");
+  const platSelectAllBtn = document.getElementById("plat-select-all");
+  const platClearAllBtn = document.getElementById("plat-clear-all");
   const sortSelect = document.getElementById("sort-select");
   const catalogGridEl = document.getElementById("catalog-grid");
   const resultsCounterEl = document.getElementById("results-counter");
   const emptyStateEl = document.getElementById("empty-state");
   const resetFiltersBtn = document.getElementById("reset-filters-btn");
 
-  function renderPlatformFilterChips() {
-    if (!platformFiltersEl) return;
-
-    const counts = { all: DATA.items.length };
+  function getAvailablePlatforms() {
+    const counts = {};
     for (const item of DATA.items) {
       for (const p of item.platforms) {
         counts[p.id] = (counts[p.id] || 0) + 1;
       }
     }
-
-    const chips = [
-      { id: "all", label: "Все платформы", color: "var(--accent)", count: counts.all },
-      ...Object.values(DATA.platformsMeta)
-        .filter((pm) => counts[pm.id] > 0)
-        .map((pm) => ({
-          id: pm.id,
-          label: pm.label,
-          color: pm.color,
-          count: counts[pm.id],
-        })),
-    ];
-
-    platformFiltersEl.innerHTML = chips
-      .map(
-        (c) => `
-        <button
-          type="button"
-          class="platform-chip ${state.platform === c.id ? "is-active" : ""}"
-          data-platform="${esc(c.id)}"
-          style="--chip-color: ${esc(c.color)}"
-          aria-pressed="${state.platform === c.id}"
-        >
-          <span class="chip-dot" aria-hidden="true"></span>
-          <span>${esc(c.label)}</span>
-          <span class="chip-count">${c.count}</span>
-        </button>`
-      )
-      .join("");
+    return Object.values(DATA.platformsMeta)
+      .filter((pm) => counts[pm.id] > 0)
+      .map((pm) => ({ ...pm, count: counts[pm.id] }));
   }
+
+  function syncPlatformFilterUI() {
+    const available = getAvailablePlatforms();
+    const selSize = state.platforms.size;
+    const isAll = selSize === 0;
+
+    if (allPlatformsCountEl) allPlatformsCountEl.textContent = String(DATA.items.length);
+    if (allPlatformsBtn) {
+      allPlatformsBtn.classList.toggle("is-active", isAll);
+      allPlatformsBtn.setAttribute("aria-pressed", String(isAll));
+    }
+
+    if (platformTriggerBtn) {
+      platformTriggerBtn.classList.toggle("has-selection", !isAll);
+    }
+    if (platformTriggerLabel) {
+      platformTriggerLabel.textContent = isAll ? "Выбрать платформы" : "Платформы";
+    }
+    if (platformSelectedCountEl) {
+      platformSelectedCountEl.hidden = isAll;
+      platformSelectedCountEl.textContent = String(selSize);
+    }
+
+    // Sync checkboxes inside popover
+    if (platformCheckboxList) {
+      for (const cb of platformCheckboxList.querySelectorAll(".plat-checkbox")) {
+        cb.checked = state.platforms.has(cb.value);
+      }
+    }
+
+    // Render removable chips to the right of the dropdown
+    if (selectedPlatformsRow) {
+      selectedPlatformsRow.innerHTML = available
+        .filter((pm) => state.platforms.has(pm.id))
+        .map(
+          (pm) => `
+          <span class="selected-plat-tag" style="--chip-color: ${esc(pm.color)}">
+            <span class="chip-dot" aria-hidden="true"></span>
+            <span>${esc(pm.short)}</span>
+            <button
+              type="button"
+              class="selected-plat-remove"
+              data-remove-platform="${esc(pm.id)}"
+              aria-label="Убрать платформу ${esc(pm.label)}"
+              title="Убрать ${esc(pm.label)}"
+            >×</button>
+          </span>`
+        )
+        .join("");
+    }
+  }
+
+  function renderPlatformFilterControls() {
+    const available = getAvailablePlatforms();
+    if (platformCheckboxList) {
+      platformCheckboxList.innerHTML = available
+        .map(
+          (pm) => `
+          <label class="plat-option" style="--chip-color: ${esc(pm.color)}">
+            <input
+              type="checkbox"
+              class="plat-checkbox"
+              value="${esc(pm.id)}"
+              ${state.platforms.has(pm.id) ? "checked" : ""}
+            >
+            <span class="plat-option-dot" aria-hidden="true"></span>
+            <span class="plat-option-name">${esc(pm.label)}</span>
+            <span class="plat-option-count">${pm.count}</span>
+          </label>`
+        )
+        .join("");
+    }
+    syncPlatformFilterUI();
+  }
+
+  // Fallback positioning for browsers without CSS Anchor Positioning (e.g. Firefox)
+  function positionPlatformPopoverFallback() {
+    if (!platformPopover || !platformTriggerBtn) return;
+    if (CSS.supports("position-area: block-end")) return;
+    const rect = platformTriggerBtn.getBoundingClientRect();
+    const popW = Math.min(330, window.innerWidth - 24);
+    const left = Math.max(12, Math.min(rect.left, window.innerWidth - popW - 12));
+    const spaceBelow = window.innerHeight - rect.bottom - 16;
+    const top = spaceBelow >= 220 ? rect.bottom + 8 : Math.max(12, rect.top - 360);
+    platformPopover.style.margin = "0";
+    platformPopover.style.inset = "auto";
+    platformPopover.style.position = "fixed";
+    platformPopover.style.left = `${left}px`;
+    platformPopover.style.top = `${top}px`;
+  }
+
+  platformPopover?.addEventListener("toggle", (e) => {
+    const isOpen = e.newState === "open";
+    platformTriggerBtn?.setAttribute("aria-expanded", String(isOpen));
+    if (isOpen) positionPlatformPopoverFallback();
+  });
+
+  window.addEventListener("resize", () => {
+    if (platformPopover?.matches?.(":popover-open")) {
+      positionPlatformPopoverFallback();
+    }
+  });
 
   function getFilteredItems() {
     const q = state.query.trim().toLowerCase();
 
     const filtered = DATA.items.filter((item) => {
       if (state.category !== "all" && item.category !== state.category) return false;
-      if (state.platform !== "all" && !item.platforms.some((p) => p.id === state.platform)) return false;
+      if (state.platforms.size > 0 && !item.platforms.some((p) => state.platforms.has(p.id))) {
+        return false;
+      }
 
       if (q) {
         const haystack = [
@@ -544,17 +629,45 @@
     updateCatalog(true);
   });
 
-  // Platform filter
-  platformFiltersEl?.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-platform]");
-    if (!btn) return;
-    state.platform = btn.dataset.platform;
-    for (const b of platformFiltersEl.querySelectorAll("[data-platform]")) {
-      const active = b === btn;
-      b.classList.toggle("is-active", active);
-      b.setAttribute("aria-pressed", String(active));
+  // "Все платформы" reset button
+  allPlatformsBtn?.addEventListener("click", () => {
+    if (state.platforms.size === 0) return;
+    state.platforms.clear();
+    syncPlatformFilterUI();
+    updateCatalog(true);
+  });
+
+  // Checkbox toggle inside platform popover (instant update so view-transition snapshots never cover the open popover)
+  platformCheckboxList?.addEventListener("change", (e) => {
+    const cb = e.target.closest(".plat-checkbox");
+    if (!cb) return;
+    if (cb.checked) state.platforms.add(cb.value);
+    else state.platforms.delete(cb.value);
+    syncPlatformFilterUI();
+    updateCatalog(false);
+  });
+
+  // Select all / Clear all inside platform popover
+  platSelectAllBtn?.addEventListener("click", () => {
+    for (const pm of getAvailablePlatforms()) {
+      state.platforms.add(pm.id);
     }
-    btn.scrollIntoView({ block: "nearest", inline: "nearest" });
+    syncPlatformFilterUI();
+    updateCatalog(false);
+  });
+
+  platClearAllBtn?.addEventListener("click", () => {
+    state.platforms.clear();
+    syncPlatformFilterUI();
+    updateCatalog(false);
+  });
+
+  // Remove individual selected platform chip
+  selectedPlatformsRow?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-remove-platform]");
+    if (!btn) return;
+    state.platforms.delete(btn.dataset.removePlatform);
+    syncPlatformFilterUI();
     updateCatalog(true);
   });
 
@@ -583,7 +696,7 @@
   resetFiltersBtn?.addEventListener("click", () => {
     state.query = "";
     state.category = "all";
-    state.platform = "all";
+    state.platforms.clear();
     state.sort = "featured";
     if (searchInput) searchInput.value = "";
     if (searchClearBtn) searchClearBtn.hidden = true;
@@ -591,7 +704,7 @@
     for (const b of categoryFiltersEl.querySelectorAll("[data-category]")) {
       b.classList.toggle("is-active", b.dataset.category === "all");
     }
-    renderPlatformFilterChips();
+    syncPlatformFilterUI();
     updateCatalog(true);
   });
 
@@ -827,12 +940,17 @@
     const item = DATA.items.find((i) => i.id === gameId);
     if (!item || !dialog || !dialogContent) return;
 
+    const matchingSelected =
+      state.platforms.size > 0
+        ? item.platforms.find((p) => state.platforms.has(p.id))
+        : null;
+
     const initialPlat =
-      (preferredPlatformId && item.platforms.some((p) => p.id === preferredPlatformId)
+      preferredPlatformId && item.platforms.some((p) => p.id === preferredPlatformId)
         ? preferredPlatformId
-        : state.platform !== "all" && item.platforms.some((p) => p.id === state.platform)
-        ? state.platform
-        : item.platforms[0].id);
+        : matchingSelected
+        ? matchingSelected.id
+        : item.platforms[0].id;
 
     activeGameId = item.id;
     activePlatformId = initialPlat;
@@ -1018,26 +1136,6 @@
       );
       revealEls.forEach((el) => io.observe(el));
     }
-
-    if (!CSS.supports("animation-timeline", "scroll()") && platformFiltersEl) {
-      const first = platformFiltersEl.firstElementChild;
-      const last = platformFiltersEl.lastElementChild;
-      if (first && last) {
-        const scrollerObserver = new IntersectionObserver(
-          (entries) => {
-            for (const { target, intersectionRatio } of entries) {
-              platformFiltersEl.classList.toggle(
-                target === first ? "more-start" : "more-end",
-                intersectionRatio < 1
-              );
-            }
-          },
-          { root: platformFiltersEl, threshold: 1, rootMargin: "1px" }
-        );
-        scrollerObserver.observe(first);
-        scrollerObserver.observe(last);
-      }
-    }
   }
 
   /* ========================================================================
@@ -1056,7 +1154,7 @@
      Init
      ======================================================================== */
   renderHeroMetrics();
-  renderPlatformFilterChips();
+  renderPlatformFilterControls();
   renderSpotlight(0);
   syncSpotlightPauseUI();
   resetSpotlightTimer();

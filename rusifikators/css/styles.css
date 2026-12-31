@@ -59,6 +59,8 @@
   --font-sans: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
 
+  --icon-check: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='20 6 9 17 4 12'></polyline></svg>");
+
   --container: 1240px;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -894,53 +896,307 @@ a {
   cursor: pointer;
 }
 
-/* Scrollable Platform Strip with Scroll-Driven Edge Fades */
-.platform-strip {
+/* Platform Filter Bar: "Все платформы" + Multi-Select Popover Dropdown + Selected Chips */
+.platform-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  scroll-snap-type: inline proximity;
-  scroll-padding-inline: 2.5rem;
-  padding: 2px 0;
-  --fade-size: 2.5rem;
-  mask:
-    linear-gradient(black, black) no-clip subtract,
-    linear-gradient(to right, black, transparent) 0 0 / var(--fade-start) 100% no-repeat no-clip,
-    linear-gradient(to right, transparent, black) 100% 0 / var(--fade-end) 100% no-repeat no-clip;
+  gap: 10px;
 }
 
-.platform-strip::-webkit-scrollbar {
+.platform-dropdown-trigger {
+  anchor-name: --platform-trigger;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.platform-dropdown-trigger:hover {
+  border-color: var(--accent);
+  background: var(--bg-elevated-2);
+}
+
+.platform-dropdown-trigger.has-selection {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.platform-dropdown-trigger .chip-count {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: #10131c;
+}
+
+.platform-dropdown-trigger .chip-count[hidden] {
   display: none;
 }
 
-@supports (animation-timeline: scroll()) {
-  .platform-strip {
-    animation: reveal-fade-start linear both, hide-fade-end linear both;
-    animation-timeline: scroll(self inline);
-    animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+.dropdown-chevron {
+  color: var(--text-muted);
+  transition: transform 0.22s var(--ease-out-expo);
+}
+
+.platform-dropdown-trigger[aria-expanded="true"] .dropdown-chevron {
+  transform: rotate(180deg);
+}
+
+/* Selected Platform Chips shown inline to the right of the dropdown */
+.selected-platforms-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.selected-plat-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 8px 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in srgb, var(--chip-color, var(--accent)) 55%, var(--border));
+  background: color-mix(in srgb, var(--chip-color, var(--accent)) 14%, var(--bg));
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.selected-plat-remove {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.selected-plat-remove:hover {
+  background: light-dark(rgb(18 21 31 / 0.12), rgb(255 255 255 / 0.14));
+  color: var(--text);
+}
+
+/* Top-Layer Multi-Select Dropdown Popover */
+.platform-popover {
+  width: min(330px, calc(100vw - 24px));
+  max-height: min(440px, 70dvh);
+  padding: 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.2s;
+  transition-timing-function: var(--ease-out-expo);
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .platform-popover {
+    transform: translateY(-6px) scale(0.98);
   }
 }
 
-@keyframes reveal-fade-start {
-  to {
-    --fade-start: var(--fade-size);
+.platform-popover:popover-open {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(0) scale(1);
+
+    @starting-style {
+      transform: translateY(-6px) scale(0.98);
+    }
   }
 }
 
-@keyframes hide-fade-end {
-  from {
-    --fade-end: var(--fade-size);
+@supports (position-area: block-end) {
+  .platform-popover {
+    position-anchor: --platform-trigger;
+    inset: auto;
+    margin: 8px 0 0;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
   }
 }
 
-.platform-strip.more-start {
-  --fade-start: var(--fade-size);
+@media (prefers-reduced-motion: reduce) {
+  .platform-popover {
+    transition-duration: 0.08s;
+  }
 }
 
-.platform-strip.more-end {
-  --fade-end: var(--fade-size);
+.popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px 10px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 6px;
+}
+
+.popover-title {
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-subtle);
+}
+
+.popover-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.popover-action-link {
+  border: 0;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.popover-action-link:hover {
+  background: var(--accent-soft);
+}
+
+.popover-sep {
+  color: var(--text-subtle);
+}
+
+.popover-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.plat-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 44px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s ease;
+}
+
+.plat-option:hover {
+  background: var(--bg-elevated-2);
+}
+
+.plat-option:has(.plat-checkbox:checked) {
+  background: color-mix(in srgb, var(--chip-color, var(--accent)) 12%, transparent);
+}
+
+.plat-checkbox {
+  --checkbox-size: 1.2em;
+  --checkbox-icon-size: 0.74em;
+
+  appearance: none;
+  flex-shrink: 0;
+  display: inline-grid;
+  place-content: center;
+  inline-size: var(--checkbox-size);
+  aspect-ratio: 1;
+  margin: 0;
+  border-radius: 6px;
+  border: 2px solid var(--border-strong);
+  background: var(--bg);
+  color: #10131c;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.plat-checkbox::before {
+  content: "";
+  inline-size: var(--checkbox-icon-size);
+  aspect-ratio: 1;
+  background-color: currentColor;
+  mask: var(--icon-check) no-repeat center / contain;
+  scale: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .plat-checkbox::before {
+    transition: scale 140ms var(--ease-out-expo);
+  }
+}
+
+.plat-checkbox:checked {
+  border-color: var(--chip-color, var(--accent));
+  background: var(--chip-color, var(--accent));
+}
+
+.plat-checkbox:checked::before {
+  scale: 1;
+}
+
+@media (forced-colors: active) {
+  .plat-checkbox::before {
+    background-color: CanvasText;
+  }
+}
+
+.plat-checkbox:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.plat-option-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--chip-color, var(--accent));
+}
+
+.plat-option-name {
+  flex: 1;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.plat-option-count {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
 }
 
 .platform-chip {

@@ -211,10 +211,51 @@
             </div>
           </div>
 
-          <!-- Горизонтальная лента платформ со scrollability-затуханием -->
-          <div class="platform-strip-wrap">
-            <div class="platform-strip" id="platform-filters" role="group" aria-label="Фильтр по платформам">
-              <!-- Генерируется из data/translations.js -->
+          <!-- Панель фильтра платформ: кнопка «Все платформы» + выпадающий список с галочками + выбранные чипы -->
+          <div class="platform-bar" id="platform-bar">
+            <button
+              type="button"
+              class="platform-chip is-active"
+              id="all-platforms-btn"
+              style="--chip-color: var(--accent)"
+              aria-pressed="true"
+            >
+              <span class="chip-dot" aria-hidden="true"></span>
+              <span>Все платформы</span>
+              <span class="chip-count" id="all-platforms-count">10</span>
+            </button>
+
+            <button
+              type="button"
+              class="platform-dropdown-trigger"
+              id="platform-dropdown-trigger"
+              popovertarget="platform-popover"
+              aria-expanded="false"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6h18M7 12h10M10 18h4"/>
+              </svg>
+              <span id="platform-trigger-label">Выбрать платформы</span>
+              <span class="chip-count" id="platform-selected-count" hidden>0</span>
+              <svg class="dropdown-chevron" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6"/>
+              </svg>
+            </button>
+
+            <div class="selected-platforms-row" id="selected-platforms-row" aria-label="Выбранные платформы"></div>
+
+            <div id="platform-popover" class="platform-popover" popover="auto" aria-label="Выбор платформ">
+              <div class="popover-head">
+                <span class="popover-title">Платформы</span>
+                <div class="popover-head-actions">
+                  <button type="button" class="popover-action-link" id="plat-select-all">Все</button>
+                  <span class="popover-sep" aria-hidden="true">·</span>
+                  <button type="button" class="popover-action-link" id="plat-clear-all">Сбросить</button>
+                </div>
+              </div>
+              <div class="popover-list" id="platform-checkbox-list">
+                <!-- Генерируется из data/translations.js -->
+              </div>
             </div>
           </div>
         </div>
