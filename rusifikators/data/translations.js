@@ -21,13 +21,15 @@ window.CATALOG_DATA = {
     tagline: "Нейросетевые переводы игр и модов",
     author: "Nikitamce",
     telegramChannel: "https://t.me/TranslatebyNikitamce",
+    telegramNavPost: "https://t.me/TranslatebyNikitamce/21",
     githubRepo: "https://github.com/Nikitamce/MyUserScripts",
-    totalLinesEstimate: "75 000+",
+    totalLinesEstimate: "77 000+",
   },
 
   platformsMeta: {
-    pc: { id: "pc", label: "PC (Steam / Windows)", short: "PC", color: "#56a0ff" },
+    pc: { id: "pc", label: "PC / Steam Deck", short: "PC / Deck", color: "#56a0ff" },
     switch: { id: "switch", label: "Nintendo Switch", short: "Switch", color: "#ff5a6e" },
+    ps3: { id: "ps3", label: "PlayStation 3 / RPCS3", short: "PS3 / RPCS3", color: "#06b6d4" },
     android: { id: "android", label: "Android", short: "Android", color: "#3ddc84" },
     "3ds": { id: "3ds", label: "Nintendo 3DS", short: "3DS", color: "#f97316" },
     nds: { id: "nds", label: "Nintendo DS", short: "NDS", color: "#c084fc" },
@@ -76,12 +78,12 @@ window.CATALOG_DATA = {
         {
           id: "pc",
           name: "PC (Steam / Windows)",
-          version: "v1.1",
-          size: "~163 МБ",
-          format: "Патч-пак (.pak)",
+          version: "v1.1 / v1.0 (актуальная)",
+          size: "198 МБ (Apollo_Justice_Trilogy_RU_v1.0.zip)",
+          format: "ZIP / Патч-пак (.pak)",
           compatibility: "Steam-версия ПК (оригинальные архивы и GS456.exe не изменяются)",
           summary:
-            "Полная версия: 100% текста, кириллические шрифты, 70+ локализованных 2D и 3D-текстур, выкрики и фикс борджинийского языка.",
+            "Полная версия: 100% текста, кириллические шрифты, 70+ локализованных 2D и 3D-текстур, выкрики и фикс борджинийского языка. Актуальный архив в закрепе ТГ — Apollo_Justice_Trilogy_RU_v1.0.zip (198 МБ).",
           installSteps: [
             {
               title: "Откройте папку с игрой",
@@ -89,7 +91,7 @@ window.CATALOG_DATA = {
             },
             {
               title: "Распакуйте архив патча",
-              text: "Скопируйте файл патча в корневую папку игры рядом с оригинальным re_chunk_000.pak:",
+              text: "Распакуйте Apollo_Justice_Trilogy_RU_v1.0.zip и скопируйте файл патча в корневую папку игры рядом с оригинальным re_chunk_000.pak:",
               code: "re_chunk_000.pak.patch_002.pak",
             },
             {
@@ -101,22 +103,22 @@ window.CATALOG_DATA = {
             "Для удаления русификатора достаточно удалить файл re_chunk_000.pak.patch_002.pak из корневой папки игры.",
           links: [
             {
-              type: "playground",
-              label: "PlayGround.ru",
-              note: "Страница релиза v1.1",
-              url: "https://www.playground.ru/apollo_justice_ace_attorney_trilogy/file/apollo_justice_ace_attorney_trilogy_nejro_rusifikator_teksta_literaturnyj_perevod-1899937",
-            },
-            {
               type: "telegram",
-              label: "Telegram-канал",
-              note: "Пост / новости перевода",
-              url: "https://t.me/TranslatebyNikitamce",
+              label: "Навигация в Telegram (#21)",
+              note: "Закреп со ссылкой на Apollo_Justice_Trilogy_RU_v1.0.zip",
+              url: "https://t.me/TranslatebyNikitamce/21",
             },
             {
               type: "telegramComments",
-              label: "Комментарии в ТГ",
-              note: "Обсуждение и баг-репорты",
-              url: "",
+              label: "Ветка обсуждения в ТГ (#5)",
+              note: "Баг-репорты, опечатки и файлы в комментариях",
+              url: "https://t.me/TranslatebyNikitamce/5",
+            },
+            {
+              type: "playground",
+              label: "PlayGround.ru",
+              note: "Страница релиза для ПК",
+              url: "https://www.playground.ru/apollo_justice_ace_attorney_trilogy/file/apollo_justice_ace_attorney_trilogy_nejro_rusifikator_teksta_literaturnyj_perevod-1899937",
             },
             {
               type: "steam",
@@ -142,11 +144,11 @@ window.CATALOG_DATA = {
           id: "switch",
           name: "Nintendo Switch (Atmosphère)",
           version: "v1.0 (LayeredFS)",
-          size: "2 варианта сборки",
+          size: "13 МБ (RU_Switch_2_text_and_fonts.zip)",
           format: "LayeredFS (.pak)",
           compatibility: "Прошитый Nintendo Switch · Title ID 010020D01B890000 · Апдейт v65536 · Язык American English",
           summary:
-            "Проверенный тестерами на реальной консоли порт текстового перевода и шрифтов в готовой структуре LayeredFS. Доступны 2 архива: 1_text_only (2 318 файлов) и 2_text_and_fonts (2 331 файл).",
+            "Проверенный тестерами на реальной консоли порт текстового перевода и шрифтов в готовой структуре LayeredFS. Рекомендуемый актуальный архив — RU_Switch_2_text_and_fonts.zip (13 МБ, текст + шрифты).",
           installSteps: [
             {
               title: "Проверьте версию игры на консоли",
@@ -154,8 +156,9 @@ window.CATALOG_DATA = {
               code: "010020D01B890000",
             },
             {
-              title: "Выберите вариант архива",
-              text: "Рекомендуется сборка 2_text_and_fonts (текст + кириллические шрифты). Вариант 1_text_only пригодится для тестов без замены шрифтов.",
+              title: "Скачайте архив сборки",
+              text: "Загрузите актуальный архив RU_Switch_2_text_and_fonts.zip (13 МБ) из закреплённого поста #21 или ветки #5:",
+              code: "RU_Switch_2_text_and_fonts.zip",
             },
             {
               title: "Скопируйте папку atmosphere на SD-карту",
@@ -171,22 +174,22 @@ window.CATALOG_DATA = {
             "На Switch переведены меню, диалоги, сюжетные скрипты GS4/GS5/GS6 и Музей + шрифты. Графические текстуры (выкрики и 3D-таблички) в консольной сборке пока остаются на английском.",
           links: [
             {
+              type: "telegram",
+              label: "Навигация в Telegram (#21)",
+              note: "Закреп со ссылкой на RU_Switch_2_text_and_fonts.zip",
+              url: "https://t.me/TranslatebyNikitamce/21",
+            },
+            {
+              type: "telegramComments",
+              label: "Ветка обсуждения в ТГ (#5)",
+              note: "Отчёты о работе на Switch и баг-репорты",
+              url: "https://t.me/TranslatebyNikitamce/5",
+            },
+            {
               type: "playground",
               label: "PlayGround.ru",
               note: "Страница файла и комментариев",
               url: "https://www.playground.ru/apollo_justice_ace_attorney_trilogy/file/apollo_justice_ace_attorney_trilogy_nejro_rusifikator_teksta_literaturnyj_perevod-1899937",
-            },
-            {
-              type: "telegram",
-              label: "Telegram-канал",
-              note: "Пост с файлами для Switch",
-              url: "https://t.me/TranslatebyNikitamce",
-            },
-            {
-              type: "telegramComments",
-              label: "Комментарии в ТГ",
-              note: "Отчёты о работе на Switch",
-              url: "",
             },
             {
               type: "gdrive",
@@ -244,21 +247,22 @@ window.CATALOG_DATA = {
       platforms: [
         {
           id: "pc",
-          name: "PC (Steam / Windows)",
+          name: "PC / Steam Deck (Windows / Linux)",
           version: "v1.0",
-          size: "Ресурсный архив",
+          size: "TGAAC_RU_Mod.zip",
           format: "Файлы .arc / .gmd / .tex (без DLL)",
-          compatibility: "Steam-версия ПК · Достижения Steam работают",
+          compatibility: "Steam-версия ПК (Windows) и Steam Deck / Linux (Proton) · Достижения Steam работают",
           summary:
-            "Полная локализация обеих частей (Adventures + Resolve), всех 8 интермедий, Музея, 7 шрифтов и 125 текстур без использования сторонних DLL.",
+            "Полная локализация обеих частей (Adventures + Resolve), всех 8 интермедий, Музея, 7 шрифтов и 125 текстур без использования сторонних DLL. Проверена на ПК и Steam Deck.",
           installSteps: [
             {
               title: "Откройте локальные файлы игры",
-              text: "В Steam: ПКМ по The Great Ace Attorney Chronicles → «Управление» → «Просмотреть локальные файлы».",
+              text: "В Steam (ПК или Steam Deck в режиме рабочего стола): ПКМ по The Great Ace Attorney Chronicles → «Управление» → «Просмотреть локальные файлы».",
             },
             {
               title: "Распакуйте архив русификатора",
-              text: "Скопируйте содержимое архива в корневую папку игры с подтверждением замены ресурсных файлов (.arc / nativeDX11x64).",
+              text: "Скопируйте содержимое TGAAC_RU_Mod.zip в корневую папку игры с подтверждением замены ресурсных файлов (.arc / nativeDX11x64):",
+              code: "TGAAC_RU_Mod.zip",
             },
             {
               title: "Запустите игру",
@@ -269,22 +273,22 @@ window.CATALOG_DATA = {
             "Мод не содержит .dll или исполняемых патчеров. Чтобы вернуть оригинал, выполните «Проверить целостность файлов игры» в Steam.",
           links: [
             {
+              type: "telegram",
+              label: "Навигация в Telegram (#21)",
+              note: "Закреп со ссылкой на TGAAC_RU_Mod.zip",
+              url: "https://t.me/TranslatebyNikitamce/21",
+            },
+            {
+              type: "telegramComments",
+              label: "Ветка ПК / Steam Deck (#13)",
+              note: "Обсуждение, Proton и баг-репорты",
+              url: "https://t.me/TranslatebyNikitamce/13",
+            },
+            {
               type: "playground",
               label: "PlayGround.ru",
               note: "Страница русификатора для ПК",
               url: "https://www.playground.ru/great_ace_attorney_chronicles/file/the_great_ace_attorney_chronicles_nejro_rusifikator_teksta_literaturnyj_perevod-1901216",
-            },
-            {
-              type: "telegram",
-              label: "Telegram-канал",
-              note: "Пост с релизом и обновлениями",
-              url: "https://t.me/TranslatebyNikitamce",
-            },
-            {
-              type: "telegramComments",
-              label: "Комментарии в ТГ",
-              note: "Отзывы и баг-репорты",
-              url: "",
             },
             {
               type: "steam",
@@ -337,7 +341,7 @@ window.CATALOG_DATA = {
             {
               type: "telegram",
               label: "Пост в Telegram (APK + OBB)",
-              note: "Скачать файлы прямо в ТГ",
+              note: "Скачать файлы прямо в посте #11",
               url: "https://t.me/TranslatebyNikitamce/11",
             },
             {
@@ -356,6 +360,58 @@ window.CATALOG_DATA = {
               type: "yadisk",
               label: "Яндекс Диск",
               note: "Зеркало APK + OBB",
+              url: "",
+            },
+          ],
+        },
+        {
+          id: "nds",
+          name: "Nintendo DS (порт и тестирование)",
+          version: "Порт NDS",
+          size: "Смотрите ветку #6 / закреп #21",
+          format: "Порт для Nintendo DS / эмуляторов",
+          compatibility: "Реальная консоль Nintendo DS и эмуляторы DraStic, melonDS и др.",
+          summary:
+            "Порт русификатора викторианской дилогии для Nintendo DS с отдельной веткой тестирования стабильности, переноса строк, шрифтов и графики.",
+          installSteps: [
+            {
+              title: "Откройте ветку NDS-порта в Telegram",
+              text: "Перейдите в пост #6 или закреп #21 и загрузите актуальную сборку для Nintendo DS.",
+            },
+            {
+              title: "Запустите на консоли или эмуляторе",
+              text: "Откройте файл в эмуляторе DraStic / melonDS или запустите на реальной консоли Nintendo DS / 3DS.",
+            },
+            {
+              title: "Сообщите о найденных багах",
+              text: "Если заметили зависание или обрезку шрифта — укажите модель устройства/эмулятора и момент сбоя в комментариях к посту #6.",
+            },
+          ],
+          notes:
+            "Все свежие тестовые сборки и отчёты игроков собираются в ветке #6 канала.",
+          links: [
+            {
+              type: "telegram",
+              label: "Ветка NDS в Telegram (#6)",
+              note: "Тестирование и файлы в комментариях",
+              url: "https://t.me/TranslatebyNikitamce/6",
+            },
+            {
+              type: "telegramComments",
+              label: "Навигация в Telegram (#21)",
+              note: "Общий закреп актуальных ссылок",
+              url: "https://t.me/TranslatebyNikitamce/21",
+            },
+            {
+              type: "gdrive",
+              label: "Google Диск",
+              note: "Зеркало NDS-порта",
+              url: "",
+            },
+            {
+              type: "yadisk",
+              label: "Яндекс Диск",
+              note: "Зеркало NDS-порта",
               url: "",
             },
           ],
@@ -388,27 +444,27 @@ window.CATALOG_DATA = {
       stats: [
         { label: "Реплик", value: "36 000+" },
         { label: "Дел", value: "5 + 5" },
-        { label: "Движок", value: "Unity" },
-        { label: "Платформ", value: "PC · Switch · Android" },
+        { label: "Движок", value: "Unity / NDS" },
+        { label: "Платформ", value: "PC · Switch · NDS · Android" },
       ],
       highlights: [
         "Более 36 000 строк диалогов AAI1 и AAI2, карточки Логики, «Логические шахматы», Галерея и дисклеймеры",
         "Каноничные имена (Майлз Эджворт, Дик Гамшу, Кей Фарадей, Франциска фон Карма) + официальная терминология релиза 2024 года для новичков AAI2",
         "Шрифт Fira Sans и бинарный патч borujinia SDF (перенос 16 борджинийских глифов в безопасную область PUA)",
         "Перегенерированные русские логотипы, все 6 выкриков («Протестую!», «Постой!», «Получай!», «Эврика!», «Не так быстро!», «Отклонено!») и 3D-улики",
-        "Отдельные версии для ПК, Nintendo Switch и готовый единый APK второй части для Android 13+",
+        "Отдельные версии для ПК (AAIC_RU_Mod.zip), Nintendo Switch, Nintendo DS (AAI2_RU_DS.nds) и Android 13+ (AAI2_RU_Android13_v1.0.apk)",
       ],
-      tags: ["Ace Attorney", "Майлз Эджворт", "AAI1", "AAI2", "Unity", "Switch", "Android"],
+      tags: ["Ace Attorney", "Майлз Эджворт", "AAI1", "AAI2", "Unity", "Switch", "Nintendo DS", "Android"],
       platforms: [
         {
           id: "pc",
           name: "PC (Steam / Windows)",
           version: "v1.0",
-          size: "Полный пакет текстур и текста",
-          format: "Unity Addressables / data.unity3d",
+          size: "353 МБ (AAIC_RU_Mod.zip)",
+          format: "ZIP / Unity Addressables",
           compatibility: "Steam-версия ПК (Windows)",
           summary:
-            "Полный нейро-русификатор обеих игр сборника с перерисованными логотипами, выкриками, 3D-уликами и шрифтами Fira Sans.",
+            "Полный нейро-русификатор обеих игр сборника с перерисованными логотипами, выкриками, 3D-уликами и шрифтами Fira Sans. Актуальный файл в закрепе ТГ — AAIC_RU_Mod.zip (353 МБ).",
           installSteps: [
             {
               title: "Откройте папку с игрой",
@@ -416,7 +472,8 @@ window.CATALOG_DATA = {
             },
             {
               title: "Распакуйте архив русификатора",
-              text: "Перенесите содержимое архива (включая папку GK12_Data) в корневую директорию игры с заменой файлов.",
+              text: "Перенесите содержимое AAIC_RU_Mod.zip (включая папку GK12_Data) в корневую директорию игры с заменой файлов:",
+              code: "AAIC_RU_Mod.zip",
             },
             {
               title: "Запустите сборник",
@@ -427,22 +484,22 @@ window.CATALOG_DATA = {
             "Перед обновлением игры в Steam рекомендуется сохранить резервную копию заменяемых файлов или повторно применить русификатор после патча.",
           links: [
             {
+              type: "telegram",
+              label: "Навигация в Telegram (#21)",
+              note: "Закреп со ссылкой на AAIC_RU_Mod.zip (353 МБ)",
+              url: "https://t.me/TranslatebyNikitamce/21",
+            },
+            {
+              type: "telegramComments",
+              label: "Ветка обсуждения в ТГ (#4)",
+              note: "Баг-репорты, шрифты и правки текста",
+              url: "https://t.me/TranslatebyNikitamce/4",
+            },
+            {
               type: "playground",
               label: "PlayGround.ru",
               note: "Релиз для ПК и Switch",
               url: "https://www.playground.ru/ace_attorney_investigations_collection/file/ace_attorney_investigations_collection_nejro_rusifikator_dlya_pk_i_switch-1901284",
-            },
-            {
-              type: "telegram",
-              label: "Telegram-канал",
-              note: "Обновления и новости",
-              url: "https://t.me/TranslatebyNikitamce",
-            },
-            {
-              type: "telegramComments",
-              label: "Комментарии в ТГ",
-              note: "Обсуждение перевода",
-              url: "",
             },
             {
               type: "steam",
@@ -476,7 +533,7 @@ window.CATALOG_DATA = {
           installSteps: [
             {
               title: "Скачайте архив для Nintendo Switch",
-              text: "Загрузите архив со страницы PlayGround.ru или зеркала.",
+              text: "Загрузите архив со страницы PlayGround.ru или из Telegram-канала.",
             },
             {
               title: "Скопируйте папку atmosphere в корень SD-карты",
@@ -498,15 +555,15 @@ window.CATALOG_DATA = {
             },
             {
               type: "telegram",
-              label: "Telegram-канал",
-              note: "Пост с консольной сборкой",
-              url: "https://t.me/TranslatebyNikitamce",
+              label: "Навигация в Telegram (#21)",
+              note: "Закреп со всеми ссылками канала",
+              url: "https://t.me/TranslatebyNikitamce/21",
             },
             {
               type: "telegramComments",
-              label: "Комментарии в ТГ",
-              note: "Отзывы тестеров Switch",
-              url: "",
+              label: "Ветка обсуждения в ТГ (#4)",
+              note: "Отзывы и отчёты игроков",
+              url: "https://t.me/TranslatebyNikitamce/4",
             },
             {
               type: "gdrive",
@@ -523,10 +580,63 @@ window.CATALOG_DATA = {
           ],
         },
         {
+          id: "nds",
+          name: "Nintendo DS (AAI2: Prosecutor's Gambit)",
+          version: "Обновлённый порт",
+          size: "64 МБ (AAI2_RU_DS.nds)",
+          format: "Готовый ROM (.nds)",
+          compatibility: "Nintendo DS / 3DS (TWiLight Menu++ / флеш-картридж) · Эмуляторы DraStic, melonDS, DeSmuME, Delta",
+          summary:
+            "Порт нейросетевого русификатора Ace Attorney Investigations 2: Prosecutor's Gambit на оригинальную Nintendo DS. Актуальный ROM в закрепе ТГ — AAI2_RU_DS.nds (64 МБ).",
+          installSteps: [
+            {
+              title: "Скачайте готовый ROM для Nintendo DS",
+              text: "Перейдите в закреп #21 или ветку обсуждения #4 и загрузите свежий файл:",
+              code: "AAI2_RU_DS.nds",
+            },
+            {
+              title: "Откройте в эмуляторе или на консоли",
+              text: "ПК: melonDS / DeSmuME · Android: DraStic / melonDS · iOS: Delta · Реальное железо: запишите .nds на SD-карту (TWiLight Menu++ или флеш-картридж).",
+            },
+            {
+              title: "Помогите с тестированием порта",
+              text: "О любых обрезках шрифта, опечатках или сбоях пишите в комментарии поста #4 со скриншотом и названием эмулятора/устройства.",
+            },
+          ],
+          notes:
+            "Скриншоты и короткие видео с багами в ветке #4 сильно ускоряют выпуск исправлений.",
+          links: [
+            {
+              type: "telegram",
+              label: "Навигация в Telegram (#21)",
+              note: "Закреп со ссылкой на AAI2_RU_DS.nds (64 МБ)",
+              url: "https://t.me/TranslatebyNikitamce/21",
+            },
+            {
+              type: "telegramComments",
+              label: "Ветка NDS в Telegram (#4)",
+              note: "Тестирование и файлы в комментариях",
+              url: "https://t.me/TranslatebyNikitamce/4",
+            },
+            {
+              type: "gdrive",
+              label: "Google Диск",
+              note: "Зеркало AAI2_RU_DS.nds",
+              url: "",
+            },
+            {
+              type: "yadisk",
+              label: "Яндекс Диск",
+              note: "Зеркало AAI2_RU_DS.nds",
+              url: "",
+            },
+          ],
+        },
+        {
           id: "android",
           name: "Android 13+ (AAI2)",
           version: "v1.0",
-          size: "~372 МБ",
+          size: "372 МБ (AAI2_RU_Android13_v1.0.apk)",
           format: "Единый APK-файл",
           compatibility: "Android 13+ (всё упаковано в один APK без отдельного кэша)",
           summary:
@@ -685,9 +795,108 @@ window.CATALOG_DATA = {
     },
 
     {
-      id: "zelda-hero-of-law",
+      id: "zone-of-the-enders-hd-ps3",
       featured: true,
       order: 5,
+      title: "Zone of the Enders: HD Edition",
+      subtitle: "Этап 1: Лаунчер HD-сборника + Zone of the Enders 1 (PS3 / RPCS3)",
+      category: "game",
+      categoryLabel: "Игра · PS3 / RPCS3",
+      status: "release",
+      statusLabel: "Этап 1 · Релиз",
+      version: "Stage 1",
+      updatedAt: "2026-12-31",
+      engine: "PS3 (BLJM60451, v1.00)",
+      accent: "#06b6d4",
+      cover: "assets/covers/zone-of-the-enders-hd.jpg",
+      cardCover: "assets/covers/zone-of-the-enders-hd.jpg",
+      logo: null,
+      coverPosition: "62% 35%",
+      shortDesc:
+        "Компактный патч-кит (~66 МБ) для японской PS3-версии (BLJM60451, v1.00) с сохранением японской озвучки, русским лаунчером, 12 стр. руководства и полным переводом ZoE 1.",
+      fullDesc:
+        "Русская локализация японской версии Zone of the Enders: HD Edition (BLJM60451, v1.00) с сохранением оригинальной японской озвучки и полной совместимостью как с реальной PlayStation 3 (CFW / HEN), так и с эмулятором RPCS3. В Этап 1 полностью вошли лаунчер HD-сборника, цифровое руководство и первая часть Zone of the Enders.",
+      stats: [
+        { label: "Субтитры ZoE 1", value: "1 650 реплик" },
+        { label: "Файлов скриптов", value: "458 файлов" },
+        { label: "Руководство", value: "12 страниц" },
+        { label: "Патч-кит", value: "~66 МБ" },
+      ],
+      highlights: [
+        "Лаунчер HD-сборника: переведены экран предупреждения и вся графика интерфейса («НАЖМИТЕ КНОПКУ START», «СТАРТ», «РУКОВОДСТВО», «ТИТРЫ» и навигация)",
+        "Полностью переведены и перевёрстаны все 12 страниц встроенного цифрового руководства по Zone of the Enders 1 (с оригинальными иллюстрациями, схемами и раскладкой ○ — Подтвердить / × — Отмена)",
+        "Нативный кириллический шрифт с полноценными буквами «Ё/ё», вписанный в оригинальный формат без правки исполняемых файлов",
+        "Полный перевод с японского всех 458 файлов субтитров (1 650 реплик) — сюжетные ролики, боевые переговоры и кодек АДА с сохранением японской озвучки",
+        "Полная совместимость с реальной PlayStation 3 (CFW / HEN) и эмулятором RPCS3",
+      ],
+      tags: ["Zone of the Enders", "Konami", "Kojima", "PS3", "RPCS3", "BLJM60451", "Меха"],
+      platforms: [
+        {
+          id: "ps3",
+          name: "PlayStation 3 (CFW / HEN) & RPCS3",
+          version: "Этап 1 (BLJM60451 v1.00)",
+          size: "~66 МБ",
+          format: "Компактный патч-кит",
+          compatibility: "Японская версия Zone of the Enders: HD Edition (BLJM60451, v1.00) · Реальная PS3 (CFW / HEN) и RPCS3",
+          summary:
+            "Компактный патч-кит (~66 МБ): переведённый лаунчер сборника, 12 страниц цифрового руководства и 100% текста Zone of the Enders 1 с нативным кириллическим шрифтом без правки EBOOT.",
+          installSteps: [
+            {
+              title: "Подготовьте японский образ игры",
+              text: "Требуется оригинальная японская версия Zone of the Enders: HD Edition (v1.00) с кодом диска:",
+              code: "BLJM60451",
+            },
+            {
+              title: "Скачайте патч-кит из поста #20 в Telegram",
+              text: "Откройте пост #20 (или закреп #21) в канале Translate by Nikitamce и загрузите архив (~66 МБ).",
+            },
+            {
+              title: "Примените патч и запустите игру",
+              text: "Следуйте инструкции внутри архива для распакованной папки игры — пропатченный образ работает и на реальной PS3 (CFW / HEN), и в эмуляторе RPCS3.",
+            },
+          ],
+          notes:
+            "Японская озвучка сохранена полностью. Нативный кириллический шрифт встроен в оригинальный формат ресурсов без модификации исполняемых файлов.",
+          links: [
+            {
+              type: "telegram",
+              label: "Пост релиза в Telegram (#20)",
+              note: "Описание и архив патч-кита (~66 МБ)",
+              url: "https://t.me/TranslatebyNikitamce/20",
+            },
+            {
+              type: "telegramComments",
+              label: "Комментарии к посту #20",
+              note: "Обсуждение, PS3 и RPCS3",
+              url: "https://t.me/TranslatebyNikitamce/20",
+            },
+            {
+              type: "playground",
+              label: "PlayGround.ru",
+              note: "Страница файла (заглушка)",
+              url: "",
+            },
+            {
+              type: "gdrive",
+              label: "Google Диск",
+              note: "Зеркало патч-кита",
+              url: "",
+            },
+            {
+              type: "yadisk",
+              label: "Яндекс Диск",
+              note: "Зеркало патч-кита",
+              url: "",
+            },
+          ],
+        },
+      ],
+    },
+
+    {
+      id: "zelda-hero-of-law",
+      featured: true,
+      order: 6,
       title: "The Legend of Zelda: Hero of Law",
       subtitle: "«Герой Закона» · Кроссовер Ocarina of Time × Ace Attorney + 4K HD-сборка",
       category: "mod",
@@ -787,7 +996,7 @@ window.CATALOG_DATA = {
     {
       id: "layton-vs-phoenix-wright",
       featured: false,
-      order: 6,
+      order: 7,
       title: "Professor Layton vs. Phoenix Wright: Ace Attorney",
       subtitle: "«Профессор Лейтон против Феникс Райт: Ас адвокат»",
       category: "game",
@@ -884,7 +1093,7 @@ window.CATALOG_DATA = {
     {
       id: "layton-unwound-future",
       featured: false,
-      order: 7,
+      order: 8,
       title: "Professor Layton and the Unwound Future",
       subtitle: "«Профессор Лэйтон и Распутанное Будущее» · Nintendo DS",
       category: "game",
@@ -981,7 +1190,7 @@ window.CATALOG_DATA = {
     {
       id: "pokemon-turnabout",
       featured: false,
-      order: 8,
+      order: 9,
       title: "Pokémon Turnabout",
       subtitle: "Кроссовер Pokémon Emerald × Phoenix Wright · GBA",
       category: "mod",
@@ -1079,7 +1288,7 @@ window.CATALOG_DATA = {
     {
       id: "pokemon-turnabout-at-sea",
       featured: false,
-      order: 9,
+      order: 10,
       title: "Pokémon Investigations: Turnabout At Sea",
       subtitle: "Кроссовер Pokémon × Ace Attorney Investigations (v1.0.2) · GBA",
       category: "mod",
