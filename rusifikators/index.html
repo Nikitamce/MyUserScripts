@@ -371,8 +371,8 @@
     </div>
   </dialog>
 
-  <!-- Всплывающее уведомление (копирование пути / ссылки) -->
-  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <!-- Всплывающее уведомление (top-layer popover, видно даже поверх <dialog>) -->
+  <div class="toast" id="toast" popover="manual" role="status" aria-live="polite" hidden></div>
 
   <script src="data/translations.js"></script>
   <script src="js/app.js"></script>

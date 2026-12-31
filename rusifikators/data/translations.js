@@ -104,9 +104,9 @@ window.CATALOG_DATA = {
           links: [
             {
               type: "telegram",
-              label: "Навигация в Telegram (#21)",
-              note: "Закреп со ссылкой на Apollo_Justice_Trilogy_RU_v1.0.zip",
-              url: "https://t.me/TranslatebyNikitamce/21",
+              label: "Скачать в Telegram (коммент #106)",
+              note: "Apollo_Justice_Trilogy_RU_v1.0.zip · 198 МБ (нов.)",
+              url: "https://t.me/TranslatebyNikitamce/5?comment=106",
             },
             {
               type: "telegramComments",
@@ -175,9 +175,9 @@ window.CATALOG_DATA = {
           links: [
             {
               type: "telegram",
-              label: "Навигация в Telegram (#21)",
-              note: "Закреп со ссылкой на RU_Switch_2_text_and_fonts.zip",
-              url: "https://t.me/TranslatebyNikitamce/21",
+              label: "Скачать в Telegram (коммент #107)",
+              note: "RU_Switch_2_text_and_fonts.zip · 13 МБ",
+              url: "https://t.me/TranslatebyNikitamce/5?comment=107",
             },
             {
               type: "telegramComments",
@@ -248,12 +248,12 @@ window.CATALOG_DATA = {
         {
           id: "pc",
           name: "PC / Steam Deck (Windows / Linux)",
-          version: "v1.0",
-          size: "TGAAC_RU_Mod.zip",
+          version: "v1.0 (актуальная)",
+          size: "226 МБ (TGAAC_RU_Mod.zip)",
           format: "Файлы .arc / .gmd / .tex (без DLL)",
           compatibility: "Steam-версия ПК (Windows) и Steam Deck / Linux (Proton) · Достижения Steam работают",
           summary:
-            "Полная локализация обеих частей (Adventures + Resolve), всех 8 интермедий, Музея, 7 шрифтов и 125 текстур без использования сторонних DLL. Проверена на ПК и Steam Deck.",
+            "Полная локализация обеих частей (Adventures + Resolve), всех 8 интермедий, Музея, 7 шрифтов и 125 текстур без использования сторонних DLL. Актуальный архив — TGAAC_RU_Mod.zip (226 МБ).",
           installSteps: [
             {
               title: "Откройте локальные файлы игры",
@@ -274,9 +274,9 @@ window.CATALOG_DATA = {
           links: [
             {
               type: "telegram",
-              label: "Навигация в Telegram (#21)",
-              note: "Закреп со ссылкой на TGAAC_RU_Mod.zip",
-              url: "https://t.me/TranslatebyNikitamce/21",
+              label: "Скачать в Telegram (коммент #110)",
+              note: "TGAAC_RU_Mod.zip · 226 МБ (нов.)",
+              url: "https://t.me/TranslatebyNikitamce/6?comment=110",
             },
             {
               type: "telegramComments",
@@ -311,14 +311,67 @@ window.CATALOG_DATA = {
           ],
         },
         {
+          id: "3ds",
+          name: "Nintendo 3DS (1 и 2 части, LayeredFS)",
+          version: "DGS1 + DGS2",
+          size: "24 МБ (DGS1 + DGS2_3DS_RU_LayeredFS.zip)",
+          format: "LayeredFS (Luma3DS / Citra / Azahar)",
+          compatibility: "Прошитая Nintendo 3DS (Luma3DS) и эмуляторы Citra / Lime3DS / Azahar",
+          summary:
+            "Порт русификатора обеих частей викторианской дилогии (DGS1 и DGS2) для Nintendo 3DS в компактном формате LayeredFS (24 МБ).",
+          installSteps: [
+            {
+              title: "Скачайте архив LayeredFS для 3DS",
+              text: "Загрузите архив с переводом обеих частей напрямую из комментария #111:",
+              code: "DGS1 + DGS2_3DS_RU_LayeredFS.zip",
+            },
+            {
+              title: "Установите на Nintendo 3DS или эмулятор",
+              text: "На прошитой 3DS включите «Enable game patching» в Luma3DS и скопируйте файлы в luma/titles/<TitleID>/romfs/. В Citra / Azahar откройте «Open Mods Location».",
+            },
+            {
+              title: "Сообщите о найденных багах",
+              text: "Если заметили зависание или обрезку шрифта — укажите модель устройства/эмулятора и момент сбоя в ветке #6.",
+            },
+          ],
+          notes:
+            "Ветка обсуждения и обновлений 3DS-версии — пост #6 в Telegram-канале.",
+          links: [
+            {
+              type: "telegram",
+              label: "Скачать в Telegram (коммент #111)",
+              note: "DGS1 + DGS2_3DS_RU_LayeredFS.zip · 24 МБ",
+              url: "https://t.me/TranslatebyNikitamce/6?comment=111",
+            },
+            {
+              type: "telegramComments",
+              label: "Ветка 3DS/DS в Telegram (#6)",
+              note: "Тестирование, шрифты и баг-репорты",
+              url: "https://t.me/TranslatebyNikitamce/6",
+            },
+            {
+              type: "gdrive",
+              label: "Google Диск",
+              note: "Зеркало 3DS-порта",
+              url: "",
+            },
+            {
+              type: "yadisk",
+              label: "Яндекс Диск",
+              note: "Зеркало 3DS-порта",
+              url: "",
+            },
+          ],
+        },
+        {
           id: "android",
           name: "Android 13+ (Часть 1)",
           version: "v1.0",
-          size: "4.1 МБ APK + 373.4 МБ OBB",
+          size: "378 МБ (APK + main.12...obb)",
           format: "APK + OBB-кэш",
           compatibility: "Смартфоны и планшеты на Android 13 и выше",
           summary:
-            "Мобильная русская сборка первой части The Great Ace Attorney (Adventures). Состоит из двух файлов: установщика APK и файла кэша OBB.",
+            "Мобильная русская сборка первой части The Great Ace Attorney (Adventures). Состоит из двух файлов: установщика APK и файла кэша OBB (всего ~378 МБ).",
           installSteps: [
             {
               title: "Установите APK (не запускайте игру)",
@@ -340,8 +393,8 @@ window.CATALOG_DATA = {
           links: [
             {
               type: "telegram",
-              label: "Пост в Telegram (APK + OBB)",
-              note: "Скачать файлы прямо в посте #11",
+              label: "Скачать в Telegram (пост #11)",
+              note: "TGAA1 APK + main.12...obb · 378 МБ",
               url: "https://t.me/TranslatebyNikitamce/11",
             },
             {
@@ -360,58 +413,6 @@ window.CATALOG_DATA = {
               type: "yadisk",
               label: "Яндекс Диск",
               note: "Зеркало APK + OBB",
-              url: "",
-            },
-          ],
-        },
-        {
-          id: "nds",
-          name: "Nintendo DS (порт и тестирование)",
-          version: "Порт NDS",
-          size: "Смотрите ветку #6 / закреп #21",
-          format: "Порт для Nintendo DS / эмуляторов",
-          compatibility: "Реальная консоль Nintendo DS и эмуляторы DraStic, melonDS и др.",
-          summary:
-            "Порт русификатора викторианской дилогии для Nintendo DS с отдельной веткой тестирования стабильности, переноса строк, шрифтов и графики.",
-          installSteps: [
-            {
-              title: "Откройте ветку NDS-порта в Telegram",
-              text: "Перейдите в пост #6 или закреп #21 и загрузите актуальную сборку для Nintendo DS.",
-            },
-            {
-              title: "Запустите на консоли или эмуляторе",
-              text: "Откройте файл в эмуляторе DraStic / melonDS или запустите на реальной консоли Nintendo DS / 3DS.",
-            },
-            {
-              title: "Сообщите о найденных багах",
-              text: "Если заметили зависание или обрезку шрифта — укажите модель устройства/эмулятора и момент сбоя в комментариях к посту #6.",
-            },
-          ],
-          notes:
-            "Все свежие тестовые сборки и отчёты игроков собираются в ветке #6 канала.",
-          links: [
-            {
-              type: "telegram",
-              label: "Ветка NDS в Telegram (#6)",
-              note: "Тестирование и файлы в комментариях",
-              url: "https://t.me/TranslatebyNikitamce/6",
-            },
-            {
-              type: "telegramComments",
-              label: "Навигация в Telegram (#21)",
-              note: "Общий закреп актуальных ссылок",
-              url: "https://t.me/TranslatebyNikitamce/21",
-            },
-            {
-              type: "gdrive",
-              label: "Google Диск",
-              note: "Зеркало NDS-порта",
-              url: "",
-            },
-            {
-              type: "yadisk",
-              label: "Яндекс Диск",
-              note: "Зеркало NDS-порта",
               url: "",
             },
           ],
@@ -485,9 +486,9 @@ window.CATALOG_DATA = {
           links: [
             {
               type: "telegram",
-              label: "Навигация в Telegram (#21)",
-              note: "Закреп со ссылкой на AAIC_RU_Mod.zip (353 МБ)",
-              url: "https://t.me/TranslatebyNikitamce/21",
+              label: "Скачать в Telegram (коммент #97)",
+              note: "AAIC_RU_Mod.zip · 353 МБ",
+              url: "https://t.me/TranslatebyNikitamce/4?comment=97",
             },
             {
               type: "telegramComments",
@@ -608,14 +609,14 @@ window.CATALOG_DATA = {
           links: [
             {
               type: "telegram",
-              label: "Навигация в Telegram (#21)",
-              note: "Закреп со ссылкой на AAI2_RU_DS.nds (64 МБ)",
-              url: "https://t.me/TranslatebyNikitamce/21",
+              label: "Скачать в Telegram (коммент #108)",
+              note: "AAI2_RU_DS.nds · 64 МБ (нов.)",
+              url: "https://t.me/TranslatebyNikitamce/4?comment=108",
             },
             {
               type: "telegramComments",
               label: "Ветка NDS в Telegram (#4)",
-              note: "Тестирование и файлы в комментариях",
+              note: "Тестирование и баг-репорты",
               url: "https://t.me/TranslatebyNikitamce/4",
             },
             {
@@ -835,8 +836,8 @@ window.CATALOG_DATA = {
           id: "ps3",
           name: "PlayStation 3 (CFW / HEN) & RPCS3",
           version: "Этап 1 (BLJM60451 v1.00)",
-          size: "~66 МБ",
-          format: "Компактный патч-кит",
+          size: "66 МБ (ZOE_HD_BLJM60451_RU_Stage1_PatchKit.zip)",
+          format: "ZIP / Компактный патч-кит",
           compatibility: "Японская версия Zone of the Enders: HD Edition (BLJM60451, v1.00) · Реальная PS3 (CFW / HEN) и RPCS3",
           summary:
             "Компактный патч-кит (~66 МБ): переведённый лаунчер сборника, 12 страниц цифрового руководства и 100% текста Zone of the Enders 1 с нативным кириллическим шрифтом без правки EBOOT.",
@@ -860,8 +861,8 @@ window.CATALOG_DATA = {
           links: [
             {
               type: "telegram",
-              label: "Пост релиза в Telegram (#20)",
-              note: "Описание и архив патч-кита (~66 МБ)",
+              label: "Скачать в Telegram (пост #20)",
+              note: "ZOE_HD_BLJM60451_RU_Stage1_PatchKit.zip · 66 МБ",
               url: "https://t.me/TranslatebyNikitamce/20",
             },
             {
@@ -960,9 +961,15 @@ window.CATALOG_DATA = {
           links: [
             {
               type: "telegram",
-              label: "Пост в Telegram (4K-сборка)",
-              note: "Скачать HeroOfLaw_v1.21_RUS_4K_HD_Pack.zip",
+              label: "Скачать 4K HD-сборку (пост #19)",
+              note: "HeroOfLaw_v1.21_RUS_4K_HD_Pack.zip · 64 МБ",
               url: "https://t.me/TranslatebyNikitamce/19",
+            },
+            {
+              type: "telegram",
+              label: "Альтернативный перевод от другого ИИ (#105)",
+              note: "HeroOfLaw_RU_архив.zip · 106 МБ",
+              url: "https://t.me/TranslatebyNikitamce/19?comment=105",
             },
             {
               type: "telegramComments",
@@ -1032,24 +1039,25 @@ window.CATALOG_DATA = {
         {
           id: "3ds",
           name: "Nintendo 3DS / Citra / Lime3DS / Azahar",
-          version: "Актуальная сборка",
-          size: "Смотрите пост в ТГ",
-          format: "Патч RomFS / Готовый ROM (.3ds / .cia)",
-          compatibility: "Nintendo 3DS (Luma3DS) · ПК / Android (Citra, Lime3DS, Azahar)",
+          version: "Актуальная сборка (.cia)",
+          size: "917 МБ (Layton_vs_AceAttorney_RU.cia)",
+          format: "Готовый образ (.cia)",
+          compatibility: "Nintendo 3DS (Luma3DS / FBI) · ПК / Android (Citra, Lime3DS, Azahar)",
           summary:
-            "Версия для реальной консоли и эмуляторов 3DS. Все актуальные правки и обсуждения ведутся в ветке Telegram-канала.",
+            "Готовый локализованный .cia-файл (917 МБ) для реальной консоли Nintendo 3DS и эмуляторов. Актуальные правки и обсуждения ведутся в ветке #14.",
           installSteps: [
             {
-              title: "Получите актуальную сборку",
-              text: "Перейдите в ветку перевода в Telegram-канале и скачайте последнюю версию патча или готового образа.",
+              title: "Скачайте готовый .cia из комментария #72",
+              text: "Перейдите по прямой ссылке в Telegram и загрузите файл:",
+              code: "Layton_vs_AceAttorney_RU.cia",
             },
             {
-              title: "Запуск на эмуляторе (Citra / Lime3DS / Azahar)",
-              text: "Откройте готовый .3ds-файл напрямую или поместите папку патча RomFS через ПКМ по игре → «Open Mods Location».",
+              title: "Установка на Nintendo 3DS",
+              text: "Скопируйте Layton_vs_AceAttorney_RU.cia на SD-карту и установите через FBI (на прошитой 3DS с Luma3DS).",
             },
             {
-              title: "Запуск на прошитой Nintendo 3DS",
-              text: "Включите «Enable game patching» в настройках Luma3DS и скопируйте файлы патча в папку luma/titles/<TitleID>/romfs/ на SD-карте.",
+              title: "Запуск в эмуляторе (Citra / Lime3DS / Azahar)",
+              text: "Выберите в меню File → «Install CIA...» и укажите скачанный Layton_vs_AceAttorney_RU.cia.",
             },
           ],
           notes:
@@ -1057,13 +1065,13 @@ window.CATALOG_DATA = {
           links: [
             {
               type: "telegram",
-              label: "Ветка в Telegram (#14)",
-              note: "Описание и обсуждение перевода",
-              url: "https://t.me/TranslatebyNikitamce/14",
+              label: "Скачать .cia в Telegram (коммент #72)",
+              note: "Layton_vs_AceAttorney_RU.cia · 917 МБ",
+              url: "https://t.me/TranslatebyNikitamce/14?comment=72",
             },
             {
               type: "telegramComments",
-              label: "Комментарии и баг-репорты",
+              label: "Пост и обсуждение в ТГ (#14)",
               note: "Скинуть скриншот опечатки",
               url: "https://t.me/TranslatebyNikitamce/14",
             },
@@ -1129,20 +1137,21 @@ window.CATALOG_DATA = {
         {
           id: "nds",
           name: "Nintendo DS / Эмуляторы (MelonDS / DraStic / Delta)",
-          version: "Актуальная сборка",
-          size: "Смотрите ветку в ТГ",
-          format: "ROM (.nds) / Патч",
+          version: "Сборка с фиксом",
+          size: "241 МБ (Layton3_RU.nds)",
+          format: "Готовый ROM (.nds)",
           compatibility: "Nintendo DS / 3DS (TWiLight Menu++), ПК (MelonDS / DeSmuME), Android (DraStic / MelonDS), iOS (Delta)",
           summary:
-            "Русская версия для консоли и эмуляторов Nintendo DS. В ветке Telegram собираются отчёты по номерам загадок для доведения перевода до идеала.",
+            "Готовая русская версия Layton3_RU.nds (241 МБ, с фиксом) для консоли и эмуляторов Nintendo DS. В ветке #15 собираются отчёты по номерам загадок.",
           installSteps: [
             {
-              title: "Скачайте русскую версию .nds",
-              text: "Перейдите в ветку перевода в Telegram-канале или на доступное зеркало.",
+              title: "Скачайте русскую версию .nds из комментария #90",
+              text: "Перейдите по прямой ссылке в Telegram и загрузите актуальный файл:",
+              code: "Layton3_RU.nds",
             },
             {
               title: "Откройте на ПК, телефоне или консоли",
-              text: "ПК: MelonDS или DeSmuME · Android: DraStic / MelonDS · iOS: Delta · Консоль: скопируйте .nds на SD-карту (TWiLight Menu++ или R4).",
+              text: "ПК: MelonDS или DeSmuME · Android: DraStic / MelonDS · iOS: Delta · Консоль: скопируйте Layton3_RU.nds на SD-карту (TWiLight Menu++ или R4).",
             },
             {
               title: "Помогите отполировать головоломки",
@@ -1154,13 +1163,13 @@ window.CATALOG_DATA = {
           links: [
             {
               type: "telegram",
-              label: "Ветка в Telegram (#15)",
-              note: "Описание и обсуждение перевода",
-              url: "https://t.me/TranslatebyNikitamce/15",
+              label: "Скачать .nds в Telegram (коммент #90)",
+              note: "Layton3_RU.nds · 241 МБ (с фиксом)",
+              url: "https://t.me/TranslatebyNikitamce/15?comment=90",
             },
             {
               type: "telegramComments",
-              label: "Комментарии и правки загадок",
+              label: "Пост и правки загадок (#15)",
               note: "Отправить номер загадки и скрин",
               url: "https://t.me/TranslatebyNikitamce/15",
             },

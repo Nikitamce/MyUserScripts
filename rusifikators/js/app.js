@@ -96,31 +96,75 @@
   let toastTimer = null;
   const toastEl = document.getElementById("toast");
 
+  function safeReplaceHash(newHash) {
+    try {
+      const base = location.href.split("#")[0];
+      history.replaceState(null, "", newHash ? `${base}${newHash}` : base);
+    } catch {
+      // Ignore SecurityError on restricted file:// origins
+    }
+  }
+
   function showToast(msg) {
     if (!toastEl) return;
     toastEl.textContent = msg;
     toastEl.hidden = false;
+    try {
+      if (typeof toastEl.showPopover === "function") {
+        if (toastEl.matches(":popover-open")) toastEl.hidePopover();
+        toastEl.showPopover();
+      }
+    } catch {
+      // Fallback to fixed positioning when popover API is unavailable
+    }
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
+      try {
+        if (typeof toastEl.hidePopover === "function" && toastEl.matches(":popover-open")) {
+          toastEl.hidePopover();
+        }
+      } catch {}
       toastEl.hidden = true;
-    }, 2400);
+    }, 2600);
   }
 
-  async function copyText(text, successMsg = "Скопировано в буфер обмена") {
+  function flashButtonCopied(btn, originalHTML, copiedLabel = "✓ Скопировано") {
+    if (!btn) return;
+    btn.classList.add("is-copied");
+    btn.textContent = copiedLabel;
+    clearTimeout(btn._copyResetTimer);
+    btn._copyResetTimer = setTimeout(() => {
+      btn.classList.remove("is-copied");
+      btn.innerHTML = originalHTML;
+    }, 1800);
+  }
+
+  async function copyText(text, successMsg = "Скопировано в буфер обмена", triggerBtn = null) {
+    const origHTML = triggerBtn ? triggerBtn.innerHTML : null;
     try {
-      await navigator.clipboard.writeText(text);
-      showToast(successMsg);
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        throw new Error("fallback");
+      }
     } catch {
       const ta = document.createElement("textarea");
       ta.value = text;
+      ta.setAttribute("readonly", "");
       ta.style.position = "fixed";
       ta.style.opacity = "0";
-      document.body.appendChild(ta);
+      const mountParent = dialog?.open ? dialog : document.body;
+      mountParent.appendChild(ta);
       ta.select();
-      document.execCommand("copy");
+      try {
+        document.execCommand("copy");
+      } catch {}
       ta.remove();
-      showToast(successMsg);
     }
+    if (triggerBtn && origHTML !== null) {
+      flashButtonCopied(triggerBtn, origHTML);
+    }
+    showToast(successMsg);
   }
 
   /* ========================================================================
@@ -350,24 +394,41 @@
   }
 
   function getActiveSourceBadges(item) {
-    const types = new Set();
+    const firstUrlByGroup = { tg: null, pg: null, steam: null, cloud: null };
     for (const p of item.platforms) {
       for (const l of p.links) {
-        if (l.url) types.add(l.type);
+        if (!l.url) continue;
+        if ((l.type === "telegram" || l.type === "telegramComments") && !firstUrlByGroup.tg) {
+          firstUrlByGroup.tg = l.url;
+        } else if (l.type === "playground" && !firstUrlByGroup.pg) {
+          firstUrlByGroup.pg = l.url;
+        } else if (l.type === "steam" && !firstUrlByGroup.steam) {
+          firstUrlByGroup.steam = l.url;
+        } else if ((l.type === "gdrive" || l.type === "yadisk") && !firstUrlByGroup.cloud) {
+          firstUrlByGroup.cloud = l.url;
+        }
       }
     }
     const badges = [];
-    if (types.has("telegram") || types.has("telegramComments")) {
-      badges.push(`<span class="source-dot source-dot--tg" title="Есть ссылка на Telegram">TG</span>`);
+    if (firstUrlByGroup.tg) {
+      badges.push(
+        `<a class="source-dot source-dot--tg" href="${esc(firstUrlByGroup.tg)}" target="_blank" rel="noopener noreferrer" title="Открыть в Telegram">TG</a>`
+      );
     }
-    if (types.has("playground")) {
-      badges.push(`<span class="source-dot source-dot--pg" title="Есть страница на PlayGround.ru">PG</span>`);
+    if (firstUrlByGroup.pg) {
+      badges.push(
+        `<a class="source-dot source-dot--pg" href="${esc(firstUrlByGroup.pg)}" target="_blank" rel="noopener noreferrer" title="Открыть на PlayGround.ru">PG</a>`
+      );
     }
-    if (types.has("steam")) {
-      badges.push(`<span class="source-dot source-dot--steam" title="Есть руководство Steam">ST</span>`);
+    if (firstUrlByGroup.steam) {
+      badges.push(
+        `<a class="source-dot source-dot--steam" href="${esc(firstUrlByGroup.steam)}" target="_blank" rel="noopener noreferrer" title="Открыть руководство Steam">ST</a>`
+      );
     }
-    if (types.has("gdrive") || types.has("yadisk")) {
-      badges.push(`<span class="source-dot source-dot--cloud" title="Есть облачное зеркало">☁</span>`);
+    if (firstUrlByGroup.cloud) {
+      badges.push(
+        `<a class="source-dot source-dot--cloud" href="${esc(firstUrlByGroup.cloud)}" target="_blank" rel="noopener noreferrer" title="Открыть облачное зеркало">☁</a>`
+      );
     }
     return badges.join("");
   }
@@ -606,7 +667,7 @@
       activeGameId = null;
       activePlatformId = null;
       if (location.hash.startsWith("#game/")) {
-        history.replaceState(null, "", location.pathname + location.search);
+        safeReplaceHash("");
       }
     });
 
@@ -651,11 +712,12 @@
             </a>`;
         }
         return `
-          <div
+          <button
+            type="button"
             class="res-link res-link--placeholder"
             style="--res-color: ${esc(styleMeta.color)}"
-            aria-disabled="true"
-            title="Ссылка пока не добавлена — можно указать в data/translations.js"
+            data-placeholder-label="${esc(link.label)}"
+            title="Заглушка — добавьте URL в data/translations.js"
           >
             <span class="res-icon">${styleMeta.icon}</span>
             <span class="res-info">
@@ -663,7 +725,7 @@
               <span class="res-note">${esc(link.note || "Ссылка будет добавлена позже")}</span>
             </span>
             <span class="res-badge-soon">Скоро</span>
-          </div>`;
+          </button>`;
       })
       .join("");
 
@@ -758,7 +820,7 @@
       }
     }
 
-    history.replaceState(null, "", `#game/${activeGameId}/${platformId}`);
+    safeReplaceHash(`#game/${activeGameId}/${platformId}`);
   }
 
   function openGameDialog(gameId, preferredPlatformId = null) {
@@ -863,7 +925,7 @@
     }
 
     dialogContent.scrollTop = 0;
-    history.replaceState(null, "", `#game/${item.id}/${initialPlat}`);
+    safeReplaceHash(`#game/${item.id}/${initialPlat}`);
     if (!dialog.open) {
       dialog.showModal();
     }
@@ -876,9 +938,11 @@
       return;
     }
 
-    if (e.target.closest("#dialog-share-btn")) {
-      const shareUrl = `${location.origin}${location.pathname}#game/${activeGameId}/${activePlatformId}`;
-      copyText(shareUrl, "Прямая ссылка на русификатор скопирована!");
+    const shareBtn = e.target.closest("#dialog-share-btn");
+    if (shareBtn) {
+      const base = location.href.split("#")[0];
+      const shareUrl = `${base}#game/${activeGameId}/${activePlatformId}`;
+      copyText(shareUrl, "Прямая ссылка на русификатор скопирована!", shareBtn);
       return;
     }
 
@@ -890,7 +954,13 @@
 
     const copyBtn = e.target.closest("[data-copy-text]");
     if (copyBtn) {
-      copyText(copyBtn.dataset.copyText, "Путь / имя файла скопировано!");
+      copyText(copyBtn.dataset.copyText, "Путь / имя файла скопировано!", copyBtn);
+      return;
+    }
+
+    const placeholderBtn = e.target.closest("[data-placeholder-label]");
+    if (placeholderBtn) {
+      showToast(`«${placeholderBtn.dataset.placeholderLabel}» — заглушка, ссылку можно вписать в data/translations.js`);
     }
   });
 
