@@ -956,10 +956,13 @@ window.CATALOG_DATA = {
       updatedAt: "2027-01-01",
       engine: "Affinity (Windows)",
       accent: "#5ba818",
-      cover: "assets/covers/affinity-studio.svg",
-      cardCover: "assets/covers/affinity-studio.svg",
-      logo: null,
+      cover: "assets/posters/affinity-en.webp",
+      cardCover: "assets/posters/affinity-en.webp",
+      logo: "assets/logos/affinity-en.webp",
+      ruCover: "assets/posters/affinity-ru.webp",
+      ruLogo: "assets/logos/affinity-ru.webp",
       coverPosition: "50% 50%",
+      ruCoverPosition: "50% 50%",
       shortDesc:
         "Полная русская локализация нового объединённого графического редактора Affinity (Vector, Pixel, Layout от Canva/Serif) — интерфейс, инструменты, панели и настройки.",
       fullDesc:
