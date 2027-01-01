@@ -16,6 +16,12 @@
   initial-value: 0px;
 }
 
+@property --zog-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
 :root {
   color-scheme: light dark;
   view-transition-name: none;
@@ -42,6 +48,8 @@
 
   --tg-color: #2aabee;
   --pg-color: #f97316;
+  --boosty-color: #f15f2c;
+  --zog-color: #e11d48;
   --steam-color: light-dark(#1b4d7e, #66c0f4);
   --gdrive-color: #22c55e;
   --yadisk-color: light-dark(#d97706, #facc15);
@@ -424,6 +432,33 @@ a {
   transform: translateY(-2px);
   border-color: var(--accent);
   background: var(--bg-elevated-2);
+}
+
+.btn--boosty {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #ff7838 0%, #f15f2c 55%, #d93e18 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgb(241 95 44 / 0.3);
+}
+
+.btn--boosty::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 20%, rgb(255 255 255 / 0.28) 50%, transparent 80%);
+  transform: translateX(-120%);
+  transition: transform 0.6s var(--ease-out-expo);
+  pointer-events: none;
+}
+
+.btn--boosty:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 26px rgb(241 95 44 / 0.45);
+}
+
+.btn--boosty:hover::after {
+  transform: translateX(120%);
 }
 
 .btn--telegram {
@@ -1509,6 +1544,20 @@ a {
   border-color: color-mix(in srgb, var(--pg-color) 35%, var(--border));
 }
 
+.source-dot--zog {
+  color: var(--zog-color);
+  border-color: color-mix(in srgb, var(--zog-color) 38%, var(--border));
+  width: auto;
+  padding: 0 7px;
+}
+
+.source-dot--boosty {
+  color: var(--boosty-color);
+  border-color: color-mix(in srgb, var(--boosty-color) 38%, var(--border));
+  width: auto;
+  padding: 0 7px;
+}
+
 .source-dot--steam {
   color: var(--steam-color);
   border-color: color-mix(in srgb, var(--steam-color) 35%, var(--border));
@@ -1536,6 +1585,16 @@ a.source-dot--tg:hover {
 a.source-dot--pg:hover {
   background: color-mix(in srgb, var(--pg-color) 18%, var(--bg-elevated));
   border-color: var(--pg-color);
+}
+
+a.source-dot--zog:hover {
+  background: color-mix(in srgb, var(--zog-color) 18%, var(--bg-elevated));
+  border-color: var(--zog-color);
+}
+
+a.source-dot--boosty:hover {
+  background: color-mix(in srgb, var(--boosty-color) 18%, var(--bg-elevated));
+  border-color: var(--boosty-color);
 }
 
 a.source-dot--steam:hover {
@@ -1758,6 +1817,14 @@ a.source-dot--cloud:hover {
   border-color: color-mix(in srgb, var(--pg-color) 45%, var(--border));
 }
 
+.legend-chip--zog {
+  border-color: color-mix(in srgb, var(--zog-color) 45%, var(--border));
+}
+
+.legend-chip--boosty {
+  border-color: color-mix(in srgb, var(--boosty-color) 45%, var(--border));
+}
+
 .legend-chip--steam {
   border-color: color-mix(in srgb, var(--steam-color) 45%, var(--border));
 }
@@ -1865,6 +1932,14 @@ a.source-dot--cloud:hover {
 
 .footer-link:hover {
   color: var(--accent);
+}
+
+.footer-link--boosty:hover {
+  color: var(--boosty-color);
+}
+
+.footer-link--zog:hover {
+  color: var(--zog-color);
 }
 
 /* ==========================================================================
@@ -2349,6 +2424,173 @@ a.res-link:hover .res-arrow {
   color: var(--res-color, var(--accent));
 }
 
+/* ==========================================================================
+   Full-Width 2-Column Showcase Buttons inside Modal: Boosty & Zone of Games
+   ========================================================================== */
+.res-link--wide {
+  grid-column: 1 / -1;
+  position: relative;
+  overflow: hidden;
+  padding: 15px 18px;
+  border-radius: 14px;
+  gap: 14px;
+  isolation: isolate;
+}
+
+.res-link--wide .res-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.res-link--wide .res-label {
+  font-size: 0.98rem;
+  font-weight: 800;
+}
+
+.res-link--wide .res-note {
+  font-size: 0.81rem;
+  white-space: normal;
+}
+
+.res-wide-tag {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Boosty Full-Width Card */
+.res-link--boosty {
+  border: 1px solid color-mix(in srgb, #f15f2c 52%, var(--border));
+  background:
+    radial-gradient(120% 140% at 0% 50%, rgb(241 95 44 / 0.22), transparent 55%),
+    radial-gradient(90% 140% at 100% 50%, rgb(255 154 60 / 0.16), transparent 60%),
+    var(--bg-elevated);
+  box-shadow: 0 10px 28px rgb(241 95 44 / 0.14);
+}
+
+.res-link--boosty::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(112deg, transparent 25%, rgb(255 190 120 / 0.2) 50%, transparent 75%);
+  transform: translateX(-125%);
+  transition: transform 0.75s var(--ease-out-expo);
+}
+
+a.res-link--boosty:hover {
+  transform: translateY(-2px);
+  border-color: #ff7838;
+  box-shadow: 0 14px 36px rgb(241 95 44 / 0.28);
+}
+
+a.res-link--boosty:hover::after {
+  transform: translateX(125%);
+}
+
+.res-link--boosty .res-icon {
+  background: linear-gradient(135deg, #ff7838 0%, #e0431c 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgb(241 95 44 / 0.42);
+}
+
+.res-link--boosty .res-wide-tag {
+  background: rgb(241 95 44 / 0.18);
+  color: light-dark(#c2410c, #ff9666);
+  border: 1px solid rgb(241 95 44 / 0.35);
+}
+
+/* Zone of Games Full-Width Showcase Card (Animated Conic Aura Border + Holo Sweep) */
+.res-link--zog {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(
+      125deg,
+      color-mix(in srgb, #e11d48 16%, var(--bg-elevated)) 0%,
+      color-mix(in srgb, #7c3aed 14%, var(--bg-elevated)) 52%,
+      color-mix(in srgb, #f59e0b 12%, var(--bg-elevated)) 100%
+    ) padding-box,
+    conic-gradient(
+      from var(--zog-angle),
+      #f43f5e,
+      #a855f7,
+      #38bdf8,
+      #f59e0b,
+      #f43f5e
+    ) border-box;
+  box-shadow: 0 12px 32px rgb(225 29 72 / 0.18);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .res-link--zog {
+    animation: zog-border-spin 6s linear infinite;
+  }
+}
+
+@keyframes zog-border-spin {
+  to {
+    --zog-angle: 360deg;
+  }
+}
+
+.res-link--zog::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    108deg,
+    transparent 20%,
+    rgb(255 255 255 / 0.16) 46%,
+    rgb(244 63 94 / 0.16) 54%,
+    transparent 78%
+  );
+  transform: translateX(-130%);
+  transition: transform 0.8s var(--ease-out-expo);
+}
+
+a.res-link--zog:hover {
+  transform: translateY(-3px) scale(1.006);
+  box-shadow: 0 16px 42px rgb(225 29 72 / 0.3), 0 0 24px rgb(168 85 247 / 0.22);
+}
+
+a.res-link--zog:hover::before {
+  transform: translateX(130%);
+}
+
+.res-link--zog .res-icon {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(135deg, #f43f5e 0%, #9333ea 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 20px rgb(225 29 72 / 0.45);
+  transition: transform 0.35s var(--ease-out-expo);
+}
+
+a.res-link--zog:hover .res-icon {
+  transform: rotate(-6deg) scale(1.08);
+}
+
+.res-link--zog .res-info,
+.res-link--zog .res-wide-tag,
+.res-link--zog .res-arrow {
+  position: relative;
+  z-index: 1;
+}
+
+.res-link--zog .res-wide-tag {
+  background: linear-gradient(135deg, rgb(244 63 94 / 0.2), rgb(168 85 247 / 0.2));
+  color: light-dark(#be123c, #fda4af);
+  border: 1px solid rgb(244 63 94 / 0.38);
+}
+
 /* Step-by-Step Installation Guide */
 .install-steps {
   list-style: none;
@@ -2505,7 +2747,8 @@ a.res-link:hover .res-arrow {
   .header-actions {
     gap: 6px;
   }
-  .btn--telegram {
+  .btn--telegram,
+  .btn--boosty {
     padding: 0 12px;
     font-size: 0.84rem;
   }
@@ -2542,11 +2785,14 @@ a.res-link:hover .res-arrow {
   .brand-title {
     font-size: 0.92rem;
   }
-  .btn--telegram span {
+  .btn--telegram span,
+  .btn--boosty span {
     display: none;
   }
-  .btn--telegram {
-    width: 40px;
+  .btn--telegram,
+  .btn--boosty {
+    width: 38px;
+    height: 38px;
     padding: 0;
   }
   .spotlight-top-row {

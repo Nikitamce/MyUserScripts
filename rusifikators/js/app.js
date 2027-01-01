@@ -77,6 +77,20 @@
       color: "#f97316",
       icon: `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="4"/><path d="M7 12h4M9 10v4M15.5 11h.01M17.5 13h.01"/></svg>`,
     },
+    zog: {
+      color: "#e11d48",
+      wide: true,
+      wideClass: "res-link--zog",
+      tag: "Zone of Games",
+      icon: `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h7l-7 12h7"/><path d="M14 6h6v12h-6z"/><path d="M17 12h3"/></svg>`,
+    },
+    boosty: {
+      color: "#f15f2c",
+      wide: true,
+      wideClass: "res-link--boosty",
+      tag: "Boosty",
+      icon: `<svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="M9.75 2 4.5 14.35c-.75 1.8.42 3.88 2.38 4.24L8.6 18.9 7.35 22l9.78-8.2c1.2-.99.65-2.96-.9-3.17l-2.18-.3L16.3 2H9.75Zm1.75 10.2h2.35l-4.2 3.62 1.85-3.62Z"/></svg>`,
+    },
     steam: {
       color: "#66c0f4",
       icon: `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="15" cy="9" r="3"/><circle cx="8.5" cy="15.5" r="2.5"/><path d="M12.9 11.1 10.3 13.7M3 13l4 1.5"/></svg>`,
@@ -179,7 +193,7 @@
     const uniquePlatforms = new Set(DATA.items.flatMap((i) => i.platforms.map((p) => p.id))).size;
 
     const metrics = [
-      { value: String(totalGames), label: "Игр и модов" },
+      { value: String(totalGames), label: "Игр, модов и программ" },
       { value: String(uniquePlatforms), label: "Платформ" },
       { value: String(totalBuilds), label: "Сборок по платформам" },
       { value: DATA.site.totalLinesEstimate, label: "Переведённых реплик" },
@@ -479,7 +493,7 @@
   }
 
   function getActiveSourceBadges(item) {
-    const firstUrlByGroup = { tg: null, pg: null, steam: null, cloud: null };
+    const firstUrlByGroup = { tg: null, pg: null, zog: null, boosty: null, steam: null, cloud: null };
     for (const p of item.platforms) {
       for (const l of p.links) {
         if (!l.url) continue;
@@ -487,6 +501,10 @@
           firstUrlByGroup.tg = l.url;
         } else if (l.type === "playground" && !firstUrlByGroup.pg) {
           firstUrlByGroup.pg = l.url;
+        } else if (l.type === "zog" && !firstUrlByGroup.zog) {
+          firstUrlByGroup.zog = l.url;
+        } else if (l.type === "boosty" && !firstUrlByGroup.boosty) {
+          firstUrlByGroup.boosty = l.url;
         } else if (l.type === "steam" && !firstUrlByGroup.steam) {
           firstUrlByGroup.steam = l.url;
         } else if ((l.type === "gdrive" || l.type === "yadisk") && !firstUrlByGroup.cloud) {
@@ -503,6 +521,16 @@
     if (firstUrlByGroup.pg) {
       badges.push(
         `<a class="source-dot source-dot--pg" href="${esc(firstUrlByGroup.pg)}" target="_blank" rel="noopener noreferrer" title="Открыть на PlayGround.ru">PG</a>`
+      );
+    }
+    if (firstUrlByGroup.zog) {
+      badges.push(
+        `<a class="source-dot source-dot--zog" href="${esc(firstUrlByGroup.zog)}" target="_blank" rel="noopener noreferrer" title="Открыть на Zone of Games">ZoG</a>`
+      );
+    }
+    if (firstUrlByGroup.boosty) {
+      badges.push(
+        `<a class="source-dot source-dot--boosty" href="${esc(firstUrlByGroup.boosty)}" target="_blank" rel="noopener noreferrer" title="Открыть на Boosty">Boosty</a>`
       );
     }
     if (firstUrlByGroup.steam) {
@@ -801,16 +829,28 @@
   }
 
   function renderPlatformPanelMarkup(item, platform, isSelected) {
-    // Sort active links first, placeholders after
-    const sortedLinks = [...platform.links].sort((a, b) => Number(Boolean(b.url)) - Number(Boolean(a.url)));
+    // Standard 2-col links (active first, placeholders after), then full-width showcase banners (ZoG & Boosty)
+    const normalLinks = platform.links
+      .filter((l) => !LINK_STYLE_META[l.type]?.wide)
+      .sort((a, b) => Number(Boolean(b.url)) - Number(Boolean(a.url)));
+    const wideLinks = platform.links
+      .filter((l) => LINK_STYLE_META[l.type]?.wide)
+      .sort((a, b) => Number(Boolean(b.url)) - Number(Boolean(a.url)));
+    const sortedLinks = [...normalLinks, ...wideLinks];
 
     const linksHTML = sortedLinks
       .map((link) => {
         const styleMeta = LINK_STYLE_META[link.type] || { color: item.accent, icon: "" };
+        const wideClasses = styleMeta.wide ? `res-link--wide ${styleMeta.wideClass || ""}` : "";
+        const tagBadge =
+          styleMeta.wide && link.url
+            ? `<span class="res-wide-tag">${esc(link.badge || styleMeta.tag || "")}</span>`
+            : "";
+
         if (link.url) {
           return `
             <a
-              class="res-link"
+              class="res-link ${wideClasses}"
               href="${esc(link.url)}"
               target="_blank"
               rel="noopener noreferrer"
@@ -821,13 +861,14 @@
                 <span class="res-label">${esc(link.label)}</span>
                 <span class="res-note">${esc(link.note)}</span>
               </span>
+              ${tagBadge}
               ${EXTERNAL_ARROW}
             </a>`;
         }
         return `
           <button
             type="button"
-            class="res-link res-link--placeholder"
+            class="res-link res-link--placeholder ${styleMeta.wide ? "res-link--wide" : ""}"
             style="--res-color: ${esc(styleMeta.color)}"
             data-placeholder-label="${esc(link.label)}"
             title="Заглушка — добавьте URL в data/translations.js"
