@@ -1465,23 +1465,6 @@ a {
   pointer-events: none;
 }
 
-/* Subtle fallback smoldering ember glow under bottom-left EN logo (used when WebGL unavailable / file://) */
-.card-media[data-has-burn="true"]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  pointer-events: none;
-  opacity: var(--burn-smolder, 0);
-  background: radial-gradient(
-    circle at 12% 88%,
-    rgb(255 180 60 / 0.55) 0%,
-    rgb(255 72 15 / 0.32) 18%,
-    transparent 44%
-  );
-  mix-blend-mode: screen;
-}
-
 /* Keep cover crisp & still on burn-enabled cards so WebGL snapshot matches pixel-for-pixel with zero snap */
 .game-card:hover .card-media[data-has-burn="true"] .card-cover--en {
   transform: none;

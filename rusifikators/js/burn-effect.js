@@ -17,7 +17,6 @@
 (() => {
   "use strict";
 
-  const SMOLDER_START_MS = 1000;
   const IGNITE_AT_MS = 3000;
   const BURN_DURATION_MS = 4000;
   const HEAL_DURATION_MS = 1900;
@@ -179,7 +178,9 @@
 
       vec3 nA = texture2D(u_noise, uv * vec2(1.10, 0.82) + u_seed).rgb;
       vec3 nB = texture2D(u_noise, uv * vec2(2.45, 1.95) - u_seed * 0.7).rgb;
-      return d * 0.78 + nA.b * 0.24 + nB.g * 0.075;
+      // Deterministic tight ignition right at bottom-left corner, rich ragged fibers across poster
+      float fiberAmp = 0.55 + 0.45 * smoothstep(0.0, 0.16, d);
+      return d * 0.80 + (nA.b * 0.24 + nB.g * 0.075) * fiberAmp;
     }
 
     // Outputs PREMULTIPLIED ALPHA (rgb already multiplied by alpha, enabling true additive fire!)
@@ -193,40 +194,27 @@
       float turb = fn1.r * 0.56 + fn2.g * 0.44;
       float wisp = fn1.r * 0.45 + fn2.r * 0.55;
 
-      // ---- 1. UNIFIED PAPER + SEAMLESS SMOLDER -> IGNITION TRANSITION ----
-      float field = sampleBurnField(v_uv);
-      float threshold = mix(0.11, 1.13, u_progress);
-      float edge = field - threshold - (turb - 0.5) * 0.012;
-      float activeEnv = smoothstep(0.0, 0.035, u_progress) * (1.0 - smoothstep(0.88, 1.0, u_progress));
+      // Intact untouched EN poster when burn hasn't started (ZERO yellow spot!)
+      if (u_progress <= 0.0001) {
+        vec4 tex0 = texture2D(u_tex, v_uv);
+        gl_FragColor = vec4(tex0.rgb * tex0.a, tex0.a);
+        return;
+      }
 
-      // Intact paper mask (stays 1.0 while u_progress == 0, opens smoothly when burning begins)
-      float paperAlpha = mix(1.0, smoothstep(-0.004, 0.010, edge), step(0.0001, u_progress));
+      // ---- 1. UNIFIED PAPER + VOLUMETRIC FIRE ----
+      float field = sampleBurnField(v_uv);
+      float threshold = mix(0.06, 1.13, u_progress);
+      float edge = field - threshold - (turb - 0.5) * 0.012;
+      float activeEnv = smoothstep(0.0, 0.04, u_progress) * (1.0 - smoothstep(0.88, 1.0, u_progress));
+
+      // Intact paper mask
+      float paperAlpha = smoothstep(-0.004, 0.010, edge);
 
       // Gentle heat shimmer just ahead of the flame front
       float shimmer = exp(-max(edge, 0.0) * 16.0) * activeEnv;
       vec2 distUv = clamp(v_uv + vec2(fn2.r - 0.5, fn1.g - 0.5) * 0.0045 * shimmer, 0.001, 0.999);
       vec4 tex = texture2D(u_tex, distUv);
       vec3 paperCol = tex.rgb;
-
-      // Living smoldering coal under bottom-left EN logo (hands off seamlessly into active flames!)
-      if (u_smolder > 0.001) {
-        vec2 aspect = vec2(u_res.x / max(u_res.y, 1.0), 1.0);
-        float dSpot = length((v_uv - vec2(0.09, 0.89)) * aspect);
-        float spot = exp(-dSpot * 6.8);
-        float halo = exp(-dSpot * 3.1);
-        float breathe = 0.84 + 0.16 * sin(u_time * 3.4 + fn1.r * 4.2);
-        float glow = spot * u_smolder * breathe * (0.68 + 0.52 * fn2.g);
-        // Deep fiery crimson-orange ember core (not flat yellow!)
-        vec3 emberCol = mix(vec3(0.88, 0.14, 0.01), vec3(1.0, 0.58, 0.10), clamp(glow * 1.45, 0.0, 1.0));
-        emberCol = mix(emberCol, vec3(1.0, 0.88, 0.48), smoothstep(0.62, 1.0, glow));
-        paperCol = mix(paperCol, paperCol * vec3(0.46, 0.24, 0.13), halo * u_smolder * 0.42);
-        paperCol += emberCol * glow * 1.05;
-      }
-
-      if (u_progress <= 0.0001) {
-        gl_FragColor = vec4(clamp(paperCol, 0.0, 1.0) * tex.a, tex.a);
-        return;
-      }
 
       // Soft organic toasted paper + fibrous charcoal edge (thickness varies naturally with noise!)
       float charNoise = 0.65 + 0.70 * fn1.b;
@@ -552,7 +540,7 @@
         return;
       }
 
-      this.mode = "smoldering";
+      this.mode = "waiting";
       this.hoverStart = now;
       this.smolder = 0;
       this.startLoop();
@@ -564,10 +552,8 @@
       this.mediaEl.classList.remove("is-preparing-burn");
       if (this.mode === "idle") return;
 
-      if (this.mode === "smoldering" && this.progress <= 0.001) {
-        this.mode = "cooling";
-        this.phaseStart = now;
-        this.startLoop();
+      if (this.mode === "waiting" && this.progress <= 0.001) {
+        this.resetToIdle();
         return;
       }
 
@@ -783,29 +769,13 @@
         this.lastFrame = now;
         const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-        if (this.mode === "smoldering") {
+        if (this.mode === "waiting") {
           const elapsed = now - this.hoverStart;
           if (elapsed >= IGNITE_AT_MS) {
             if (!reduced && !this.snapshotReady) this.ensureCanvases(false);
             this.mode = "burning";
             this.phaseStart = now;
             this.mediaEl.classList.add("is-burning");
-          } else if (elapsed >= SMOLDER_START_MS) {
-            if (!reduced && !this.snapshotReady) this.ensureCanvases(false);
-            const rawS = (elapsed - SMOLDER_START_MS) / (IGNITE_AT_MS - SMOLDER_START_MS);
-            this.smolder = rawS * rawS;
-            this.mediaEl.classList.add("is-smoldering");
-            this.spawnAccum += dt * (2.5 + this.smolder * 7.5);
-            if (!reduced && this.fxCanvas && this.spawnAccum >= 1) {
-              this.spawnAccum -= 1;
-              this.spawnParticles(this.fxCanvas.width, this.fxCanvas.height, false, dpr);
-            }
-          }
-        } else if (this.mode === "cooling") {
-          this.smolder = Math.max(0, this.smolder - dt * 1.8);
-          if (this.smolder <= 0.001 && !this.hasActiveParticles()) {
-            this.resetToIdle();
-            return;
           }
         } else if (this.mode === "burning") {
           if (reduced) {
@@ -815,8 +785,7 @@
             const raw = Math.min(1, (now - this.phaseStart) / BURN_DURATION_MS);
             const smooth = raw * raw * (3.0 - 2.0 * raw);
             this.progress = raw * 0.68 + smooth * 0.32;
-            // Seamlessly decay smolder glow over ~0.42s as erupting flames take over (zero blink!)
-            this.smolder = Math.max(0, this.smolder - dt * 2.4);
+            this.smolder = 0;
 
             // Time-based particle spawn rate (identical smoothness on 60Hz, 120Hz, 144Hz!)
             if (this.fxCanvas && this.progress < 0.92) {
