@@ -1482,8 +1482,8 @@ a {
   mix-blend-mode: screen;
 }
 
-/* Pause cover hover zoom during WebGL burn so snapshot aligns pixel-perfectly */
-.card-media[data-has-burn="true"]:is(.is-smoldering, .is-burning, .is-burned) .card-cover--en {
+/* Keep cover crisp & still on burn-enabled cards so WebGL snapshot matches pixel-for-pixel with zero snap */
+.game-card:hover .card-media[data-has-burn="true"] .card-cover--en {
   transform: none;
 }
 

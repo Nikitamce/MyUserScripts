@@ -590,10 +590,10 @@
 
               <!-- EN layer on top (ignites from bottom-left after 3s hover) -->
               <div class="burn-en-layer">
-                <img class="card-cover card-cover--en" src="${esc(item.cardCover || item.cover)}" alt="Обложка ${esc(item.title)}" loading="lazy">
+                <img class="card-cover card-cover--en" src="${esc(item.cardCover || item.cover)}" alt="Обложка ${esc(item.title)}" loading="eager">
                 <div class="card-media-scrim" aria-hidden="true"></div>
                 <div class="card-logo-wrap card-logo-wrap--en">
-                  <img class="card-game-logo card-game-logo--en" src="${esc(item.logo)}" alt="" loading="lazy">
+                  <img class="card-game-logo card-game-logo--en" src="${esc(item.logo)}" alt="" loading="eager">
                 </div>
               </div>
 
