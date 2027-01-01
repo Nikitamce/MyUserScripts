@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>В прах: эффект распада</title>
+<style>
+:root{--ink:#f1e9df;--dim:#b9aa9b;--amber:#f0a35a;--bar:rgba(22,18,16,.78);--line:rgba(241,233,223,.16)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#14100e;color:var(--ink);overflow:hidden;font:15px/1.35 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+#gl,#paint{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#gl{cursor:crosshair}#poster{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}#paint{display:none;cursor:none}
+.ui{transition:opacity .5s}.playing .ui{opacity:0;pointer-events:none}.playing.awake .ui{opacity:1;pointer-events:auto}
+#hint{position:fixed;left:0;right:0;top:max(22px,env(safe-area-inset-top));text-align:center;color:var(--ink);text-shadow:0 1px 10px #000c;pointer-events:none!important;padding:0 20px}
+#bar,#edit{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;padding:8px;background:var(--bar);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(14px);max-width:calc(100vw - 20px)}
+#edit,[hidden]{display:none!important}.editing #edit{display:flex!important}.editing #bar{display:none}.editing #paint{display:block}
+button,.file{font:inherit;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:9px;min-height:42px;padding:0 14px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center}
+button:hover,.file:hover{background:rgba(255,255,255,.09)}button:focus-visible,.file:focus-within,input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+button.main{background:var(--amber);color:#21140a;font-weight:650}button.main:hover{background:#ffb872}button[aria-pressed=true]{border-color:var(--line);background:rgba(255,255,255,.08)}
+button:disabled{opacity:.45;cursor:default}.file input{position:absolute;opacity:0;width:1px;height:1px}
+input[type=range]{accent-color:var(--amber);width:170px;min-width:70px}
+select{font:inherit;color:var(--ink);background:#2c2420;border:1px solid var(--line);border-radius:8px;min-height:38px;padding:0 8px}
+#snds{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 72px);background:var(--bar);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(14px);padding:10px 12px;width:max-content;max-width:calc(100vw - 20px);max-height:58vh;overflow:auto}.editing #snds{display:none}
+#snds div{display:flex;flex-wrap:wrap;align-items:center;gap:4px}#snds b{width:112px;font-weight:600;color:var(--dim)}#snds button[aria-pressed=true]{border-color:var(--amber)}
+#msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--bar);border:1px solid var(--line);padding:14px 20px;border-radius:12px;max-width:min(420px,88vw);text-align:center}
+@media(max-width:1160px){#bar,#edit{flex-wrap:wrap;justify-content:center;width:calc(100vw - 20px);gap:4px}#snds{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 200px)}#snds b{width:100%}#bar input[type=range]{flex:1 1 100%;order:-1;height:28px}button,.file{padding:0 11px;font-size:14px}}
+</style></head><body>
+<canvas id="gl" aria-label="Сцена: нажмите на фигуру, чтобы она рассыпалась в прах"></canvas><canvas id="poster" aria-hidden="true"></canvas><canvas id="paint"></canvas>
+<div id="hint" class="ui">Нажмите на фигуру: распад начнётся с этой точки</div>
+<div id="bar" class="ui">
+<button id="snap" class="main">Щелчок</button><button id="back">Вернуть</button>
+<input id="seek" type="range" min="0" max="1" step=".001" value="0" aria-label="Момент анимации">
+<button id="scene">Сцена: группа</button><button id="wind" aria-label="Сменить направление ветра">Ветер →</button><button id="pick" aria-expanded="false">Звуки</button><button id="snd" aria-pressed="true">Звук вкл</button>
+<label class="file">Своя картинка<input id="file" type="file" accept="image/*"></label><button id="mask" hidden>Контур</button>
+<button id="rec">Записать видео</button></div>
+<div id="snds" class="ui" role="group" aria-label="Выбор звуков" hidden></div>
+<div id="edit"><span style="padding:0 8px">Каждого своим номером</span><label>Человек <select id="who" aria-label="Номер человека в очереди"></select></label><button id="add" aria-pressed="true">Кисть</button><button id="era" aria-pressed="false">Ластик</button><input id="bs" type="range" min="8" max="120" value="40" aria-label="Размер кисти"><button id="clr">Очистить</button><button id="done" class="main">Готово</button></div>
+<div id="msg" role="status">Загружаю сцену… Если надпись не исчезает, просмотрщик не запускает страницу: скачайте файл и откройте его в Chrome, Edge или Safari.</div>
+<script>
+'use strict';
+const DEMO={full:"@@img:full.webp@@",clean:"@@img:clean.webp@@",mask:"@@img:mask.webp@@"},GROUP={full:"@@img:group_full.webp@@",clean:"@@img:group_clean.webp@@",mask:"@@img:group_mask.webp@@",lab:"@@img:group_labels.png@@"};
+const $=i=>document.getElementById(i),B=document.body,cv=$('gl');
+const gl=cv.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:false,powerPreference:'high-performance'});
+const say=(t,ms)=>{const m=$('msg');m.textContent=t||'';m.hidden=!t;clearTimeout(say.t);if(t&&ms)say.t=setTimeout(()=>m.hidden=true,ms)};
+let started=false;
+const fail=e=>{console.error(e);say(gl?'Эффект не запустился: '+String(e&&e.message||e).slice(0,160):'Здесь недоступен WebGL2, без него эффект не работает. Откройте файл в свежем Chrome, Edge, Firefox или Safari и проверьте, что включено аппаратное ускорение.')};
+addEventListener('error',e=>{if(!started)fail(e.error||e.message)});
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();say('Видеокарта сбросила сцену, перезапускаю…')});cv.addEventListener('webglcontextrestored',()=>location.reload());
+let SPREAD=5.4,STEP=0,END=10.2;const mobile=Math.min(screen.width,screen.height)<700;
+
+/* ---------- shaders ---------- */
+const COMMON=`#version 300 es
+precision highp float;precision highp int;
+uniform float uTime,uAsp,uWind,uSpread;uniform vec2 uRes;uniform vec4 uRect,uG[8];uniform sampler2D uLab;
+// uG: origin.xy, radius, delay of each figure
+vec4 grp(vec2 p){return uG[clamp(int(textureLod(uLab,vec2(p.x/uAsp,p.y),0.).r*255./30.),0,7)];}
+uint hu(uvec2 v){v=v*1664525u+1013904223u;v.x+=v.y*1664525u;v.y+=v.x*1664525u;v^=v>>16u;v.x+=v.y*1664525u;v^=v>>16u;return v.x;}
+float h1(vec2 p){return float(hu(uvec2(ivec2(p)+32768))>>8u)/16777216.;}
+vec2 h2(vec2 p){return vec2(h1(p),h1(p+vec2(91.,37.)));}
+float vn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
+float fbm(vec2 p){return vn(p)*.55+vn(p*2.1+7.)*.28+vn(p*4.3+19.)*.17;}
+// how long each grain holds on after the front passes: ragged clumps torn along the wind, then single grains
+float hold(vec2 p){vec2 q=vec2(p.x*.55-p.y*.12*uWind,p.y);return (vn(q*30.+5.)-.5)*.75+(vn(q*74.+9.)-.5)*.5+(vn(p*210.)-.5)*.34+h1(floor(p*430.))*.30;}
+// moment at which the front reaches a point, seconds
+float front(vec2 p,vec4 g){float d=min(distance(p,g.xy)/g.z,1.2);return g.w+uSpread*clamp(.035+.80*pow(d,.88)+.44*(fbm(p*5.5+3.)-.5)*smoothstep(0.,.16,d),.0,1.);}
+float birth(vec2 p){return front(p,grp(p))+.25+hold(p);}
+vec2 toClip(vec2 p){vec2 s=uRect.xy+vec2(p.x/uAsp,p.y)*uRect.zw;s=s/uRes*2.-1.;return vec2(s.x,-s.y);}
+`;
+const VS_Q=`#version 300 es
+void main(){gl_Position=vec4(vec2(gl_VertexID==1?3:-1,gl_VertexID==2?3:-1),0,1);}`;
+const FS_BASE=COMMON+`
+uniform sampler2D uImg,uClean,uMask;uniform float uSeed,uFeather;out vec4 o;
+vec3 backdrop(vec2 uv){vec3 c=vec3(0);for(int i=0;i<16;i++){float a=float(i)*2.4,r=sqrt(float(i)+.5)*.045;c+=textureLod(uClean,clamp(uv+vec2(cos(a),sin(a))*r,.03,.97),5.).rgb;}return c/16.*.5;}
+void main(){vec2 s=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y),uv=(s-uRect.xy)/uRect.zw;vec2 p=vec2(uv.x*uAsp,uv.y);
+ vec2 e=min(uv,1.-uv)*uRect.zw;float in_=uFeather>0.?smoothstep(0.,uFeather,min(e.x,e.y)):1.;vec3 c;
+ if(in_<=0.)c=backdrop(uv);else{
+  vec2 q=clamp(uv,0.,1.);vec3 cl=texture(uClean,q).rgb;float m0=texture(uMask,q).r;
+  float tb=99.,fr=99.;
+  if(uTime>0.){fr=front(p,grp(p))+.25;tb=fr+hold(p);}
+  float k=uTime-tb;
+  // colour drains into dark dust in soft blotches, the surface turns granular, grains start to slide with the wind
+  float dry=0.;vec3 sub=vec3(0);
+  if(uTime>0.){float b=(fbm(p*15.+2.)-.5)*.75+(vn(p*120.)-.5)*.4;dry=smoothstep(-1.7,-.1,uTime-fr+b*.75);
+   float loose=smoothstep(-.55,.05,k);
+   vec2 j=(vec2(vn(p*240.+uTime*1.3),vn(p*240.+50.-uTime*1.1))-.5)*.0075*loose+vec2(-uWind*.006,.003)*loose*loose*vn(p*60.);
+   vec2 q2=clamp(q+vec2(j.x/uAsp,j.y),0.,1.);if(texture(uMask,q2).r<.9)q2=q;
+   vec3 im=texture(uImg,q2).rgb;float l=dot(im,vec3(.3,.59,.11));
+   float g=h1(floor(p*520.)),g2=vn(p*230.);
+   vec3 ash=vec3(.215,.178,.155)*(.42+1.15*l)*mix(1.,.55+.55*g+.38*g2,.35+.65*loose);
+   ash+=vec3(.20,.175,.155)*step(.955,g)*loose*(.3+l);
+   ash=mix(ash,l>.001?ash*mix(vec3(1),im/l,.45):ash,1.);sub=mix(im,ash,dry*.93);
+  }
+  float alive=uTime>0.?1.-smoothstep(-.03,.05,k):1.;
+  float keep=uTime>0.?1.-smoothstep(.1,1.5,uTime-front(p,grp(p))):1.;
+  float m=m0,w=mix(keep,alive,m);
+  vec3 top=mix(texture(uImg,q).rgb,sub,m*step(.001,dry));
+  c=mix(cl,top,w);
+  if(in_<1.)c=mix(backdrop(uv),c,in_);
+ }
+ o=vec4(c,1);}`;
+const VS_P=COMMON+`
+layout(location=0)in vec2 aP;layout(location=1)in vec4 aS;uniform sampler2D uImg;uniform float uPx;
+out vec4 vC;out vec4 vK;
+vec2 curl(vec2 p){float e=.08;float a=vn(p+vec2(0,e)),b=vn(p-vec2(0,e)),c=vn(p+vec2(e,0)),d=vn(p-vec2(e,0));return vec2(a-b,d-c)/(2.*e);}
+void main(){vC=vec4(0);vK=vec4(0);gl_PointSize=1.;gl_Position=vec4(3,3,0,1);
+ if(uTime<=0.)return;
+ float cl=vn(aP*18.+3.);float early=step(fract(aS.y*7.31),.15)*fract(aS.z*13.7); // some dust leaves while the body still stands
+ float a=uTime-birth(aP)-aS.x*aS.x*.10+early*1.0;if(a<0.)return;
+ float cls=aS.w; // <.80 dust, <.985 flakes, <.996 haze, rest: blurred ash close to the lens
+ bool haze=cls>=.985&&cls<.996,lens=cls>=.996;
+ float life=haze?2.4+1.8*aS.y:1.3+3.3*aS.y*aS.y+.7*cl;if(a>life)return;float u=a/life;
+ float drag=.55+.75*aS.z+.35*cl;
+ // ease off the body, then get caught by the stream
+ float go=a*a/(a+.75);
+ vec2 wind=vec2(uWind*(.185*go+.028*a*a),-.052*go+.011*a*a*aS.x)*drag;
+ vec2 p=aP+wind;
+ vec2 big=curl(aP*2.3+wind*1.7+vec2(-uTime*.16*uWind,uTime*.07));
+ vec2 mid=curl(aP*8.+wind*5.+vec2(3.,-uTime*.33));
+ vec2 sm=curl(aP*27.+aS.xy*2.+a*.7);
+ p+=big*.062*go+mid*.019*go*(.5+aS.x)+sm*.0035*min(a,1.5);
+ float H=uRect.w;vec3 col=texture(uImg,vec2(aP.x/uAsp,aP.y)).rgb;float l=dot(col,vec3(.3,.59,.11));
+ vec3 ash=mix(vec3(.135,.110,.096),vec3(.47,.405,.35),aS.z*aS.z*aS.z)*(.6+.75*l);
+ col=mix(col*.8,ash,mix(.86,.95,smoothstep(0.,.4,a)));
+ float rot=aS.y*6.283+a*(aS.x-.5)*9.,flip=abs(cos(a*(1.5+4.*aS.z)+aS.x*6.));
+ col*=.62+.62*flip;
+ float al=(1.-smoothstep(.45,1.,u));float sz;
+ if(haze){sz=H*(.035+.10*u)*(.7+aS.z);al=.045*smoothstep(0.,.25,u)*(1.-u);col=ash*1.1;flip=1.;}
+ else if(lens){sz=H*(.012+.022*aS.z);al*=.20*smoothstep(0.,.3,u);p+=wind*.7+big*.05*go;flip=1.;}
+ else if(cls>.8){sz=H*mix(.0042,.0092,aS.z*aS.z)*(1.-.55*u);}
+ else{sz=H*mix(.0017,.0032,aS.z)*(1.-.4*u);al*=.92;}
+ float mn=1.3*uPx;if(sz<mn){al*=sz/mn;sz=mn;}
+ gl_Position=vec4(toClip(p),0,1);gl_PointSize=sz;
+ vC=vec4(col,al);vK=vec4(rot,.28+.72*flip,(haze||lens)?1.:0.,aS.x*6.283);}`;
+const FS_P=`#version 300 es
+precision highp float;in vec4 vC,vK;out vec4 o;
+void main(){vec2 p=gl_PointCoord*2.-1.;float a;
+ if(vK.z>.5)a=pow(max(1.-dot(p,p),0.),1.6);
+ else{float c=cos(vK.x),s=sin(vK.x);p=mat2(c,-s,s,c)*p;p.y/=vK.y;float t=atan(p.y,p.x);float r=.74+.15*sin(t*3.+vK.w)+.11*sin(t*5.+vK.w*2.3);a=1.-smoothstep(r-.28,r,length(p));}
+ a*=vC.a;if(a<.004)discard;o=vec4(vC.rgb*a,a);}`;
+const FS_POST=`#version 300 es
+precision highp float;uniform sampler2D uT;uniform vec2 uRes;uniform float uSeed,uFlash,uZoom;out vec4 o;
+float h(vec2 p){p=fract(p*vec2(.1031,.1030)+uSeed);p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 c=uv-.5;uv=.5+c/uZoom;vec2 ca=c*dot(c,c)*.005*(1.+6.*uFlash);
+ vec3 k=vec3(texture(uT,uv+ca).r,texture(uT,uv).g,texture(uT,uv-ca).b);
+ k*=1.-.55*dot(c,c);k+=uFlash*vec3(.30,.26,.22)*(1.-dot(c,c));k+=(h(gl_FragCoord.xy)-.5)*.028;o=vec4(k,1);}`;
+function prog(v,f){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));gl.attachShader(p,x)}
+ gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name]=gl.getUniformLocation(p,a.name)}return{p,u}}
+let PB,PP,PO;
+let T,FB,vQ,vP,buf;
+const tex=(mip)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t};
+const up=(t,s,m)=>{gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,s);if(m)gl.generateMipmap(gl.TEXTURE_2D)};
+
+/* ---------- scene ---------- */
+const S={w:1,h:1,asp:1,cover:true,img:null,mask:null,lab:null,n:0,pts:[],g:[],order:[],rect:[0,0,1,1]};
+let t=0,dir=0,wind=1,sound=true,flash=0,recorder=null,last=0,dirty=true;
+const C=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
+// embedded pictures are decoded without an <img>, so strict viewers that block data: images still show them
+const load=async s=>{if(s.startsWith('data:')&&window.createImageBitmap)try{const[h,d]=s.split(',');return await createImageBitmap(new Blob([Uint8Array.from(atob(d),c=>c.charCodeAt(0))],{type:h.slice(5).split(';')[0]}))}catch{}return loadImg(s)};
+const loadImg=s=>new Promise((r,j)=>{const i=new Image;i.onload=()=>r(i);i.onerror=()=>j(Error('image'));i.src=s});
+function maskData(w,h){const c=C(w,h),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(S.mask,0,0,c.width,c.height);return{d:x.getImageData(0,0,c.width,c.height).data,w:c.width,h:c.height}}
+// which figure every pixel belongs to. S.lab: canvas with R = index*30+15, 0 = unknown; without it, separate blobs are separate figures
+function labels(md,w,h){const L=new Int8Array(w*h).fill(-1),n=w*h;
+ if(S.lab){const c=C(w,h),x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingEnabled=false;x.drawImage(S.lab,0,0,w,h);const d=x.getImageData(0,0,w,h).data;for(let i=0;i<n;i++)if(d[i*4])L[i]=Math.min(7,d[i*4]/30|0)}
+ else{const id=new Int32Array(n),st=new Int32Array(n),co=[];let k=0,tot=0;for(let s=0;s<n;s++){if(id[s]||md[s*4]<128)continue;let q=0,a=0,sx=0;st[q++]=s;id[s]=++k;while(q){const i=st[--q],X=i%w;a++;sx+=X;for(const j of[X?i-1:-1,X<w-1?i+1:-1,i-w,i+w])if(j>=0&&j<n&&!id[j]&&md[j*4]>=128){id[j]=k;st[q++]=j}}co.push({k,a,x:sx/a});tot+=a}
+  const big=co.filter(c=>c.a>tot*.025).sort((p,q)=>q.a-p.a).slice(0,8).sort((p,q)=>p.x-q.x),m=new Map(big.map((c,i)=>[c.k,i]));for(let i=0;i<n;i++)if(m.has(id[i]))L[i]=m.get(id[i])}
+ // spread labels to the rest of the picture from the nearest figure
+ const q=new Int32Array(n);let a=0,b=0;for(let i=0;i<n;i++)if(L[i]>=0)q[b++]=i;if(!b)return L.fill(0);while(a<b){const i=q[a++],X=i%w;for(const j of[X?i-1:-1,X<w-1?i+1:-1,i-w,i+w])if(j>=0&&j<n&&L[j]<0){L[j]=L[i];q[b++]=j}}return L}
+function buildParticles(){
+ const k=900/Math.max(S.w,S.h),{d,w,h}=maskData(S.w*k,S.h*k),L=labels(d,w,h),cells=[];for(let i=0;i<w*h;i++)if(d[i*4]>110)cells.push(i);
+ const lc=C(w,h),lx=lc.getContext('2d'),li=lx.createImageData(w,h);for(let i=0;i<w*h;i++){li.data[i*4]=L[i]*30+15;li.data[i*4+3]=255}lx.putImageData(li,0,0);up(T.lab,lc);S.L={L,w,h};
+ const used=[...new Set(cells.map(i=>L[i]))].sort((a,b)=>a-b);S.order=used.length?used:[0];STEP=used.length>1?2.1:0;SPREAD=used.length>1?3.3:5.4;END=SPREAD+4.8+STEP*(S.order.length-1);
+ S.pts=Array.from({length:8},()=>[]);const N=cells.length?Math.round(Math.min(mobile?150000:used.length>1?480000:380000,Math.max(70000,cells.length*3))):0,a=new Float32Array(N*6);
+ for(let i=0;i<N;i++){const c=cells[Math.floor((i+Math.random())/N*cells.length)],x=((c%w)+Math.random())/w*S.asp,y=(Math.floor(c/w)+Math.random())/h;a.set([x,y,Math.random(),Math.random(),Math.random(),Math.random()],i*6);if(i%61==0)S.pts[L[c]].push([x,y])}
+ // random draw order so the flakes do not stack row by row
+ for(let i=N-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));for(let q=0;q<6;q++){const z=a[i*6+q];a[i*6+q]=a[j*6+q];a[j*6+q]=z}}
+ S.n=N;gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);S.base=S.order;autoOrigin()}
+function setOrigin(k,x,y){let b=null,bd=1e9,m=.01;const P=S.pts[k];for(const p of P){const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;b=p}}const o=!b||bd<.03?[x,y]:b;for(const p of P)m=Math.max(m,Math.hypot(p[0]-o[0],p[1]-o[1]));S.g[k]=[o[0],o[1],m,S.order.indexOf(k)*STEP]}
+function autoOrigin(){S.order=S.base;S.g=Array.from({length:8},()=>[.5,.5,1,0]);for(const k of S.order){let b=null,v=-1e9;for(const p of S.pts[k]){const s=p[0]*wind-p[1]*.12;if(s>v){v=s;b=p}}if(b)setOrigin(k,b[0],b[1])}}
+// a click picks both the starting point and who goes first
+function clickOrigin(x,y){autoOrigin();const{L,w,h}=S.L,X=Math.min(w-1,Math.max(0,x/S.asp*w|0)),Y=Math.min(h-1,Math.max(0,y*h|0)),k=L[Y*w+X];if(!S.order.includes(k))return;S.order=[k,...S.base.filter(v=>v!==k)];S.order.forEach((v,i)=>S.g[v][3]=i*STEP);setOrigin(k,x,y)}
+// background behind the subject: pyramid fill from surrounding pixels
+function makeClean(){
+ const k=Math.min(1,720/Math.max(S.w,S.h)),{d:md,w,h}=maskData(S.w*k,S.h*k),c=C(w,h),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(S.img,0,0,w,h);const im=x.getImageData(0,0,w,h);
+ let a=new Float32Array(w*h);for(let i=0;i<w*h;i++)a[i]=md[i*4]/255>.08?1:0;const R=Math.max(3,Math.round(Math.max(w,h)*.009));a=boxf(a,w,h,R);const dil=a.map(v=>v>.004?1:0);
+ const lv=[];let L={w,h,c:new Float32Array(w*h*4)};for(let i=0;i<w*h;i++){const o=1-dil[i];for(let q=0;q<3;q++)L.c[i*4+q]=im.data[i*4+q]*o;L.c[i*4+3]=o}lv.push(L);
+ while(L.w>1||L.h>1){const W=Math.max(1,L.w+1>>1),H=Math.max(1,L.h+1>>1),n=new Float32Array(W*H*4);for(let y=0;y<L.h;y++)for(let X=0;X<L.w;X++){const s=(y*L.w+X)*4,e=((y>>1)*W+(X>>1))*4;for(let q=0;q<4;q++)n[e+q]+=L.c[s+q]}for(let i=0;i<W*H;i++){const z=n[i*4+3];if(z>1)for(let q=0;q<4;q++)n[i*4+q]/=z}L={w:W,h:H,c:n};lv.push(L)}
+ for(let l=lv.length-2;l>=0;l--){const A=lv[l],P=lv[l+1];for(let y=0;y<A.h;y++)for(let X=0;X<A.w;X++){const i=(y*A.w+X)*4,z=A.c[i+3];if(z>=1)continue;const fx=Math.min(P.w-1,Math.max(0,X/2-.25)),fy=Math.min(P.h-1,Math.max(0,y/2-.25)),x0=fx|0,y0=fy|0,x1=Math.min(P.w-1,x0+1),y1=Math.min(P.h-1,y0+1),u=fx-x0,v=fy-y0;for(let q=0;q<4;q++){const g=(P.c[(y0*P.w+x0)*4+q]*(1-u)+P.c[(y0*P.w+x1)*4+q]*u)*(1-v)+(P.c[(y1*P.w+x0)*4+q]*(1-u)+P.c[(y1*P.w+x1)*4+q]*u)*v;A.c[i+q]+=g*(1-z)}}}
+ const soft=boxf(Float32Array.from(dil),w,h,2),F=lv[0].c;for(let i=0;i<w*h;i++){const z=F[i*4+3]||1,g=(Math.random()-.5)*5;for(let q=0;q<3;q++)im.data[i*4+q]=F[i*4+q]/z+g;im.data[i*4+3]=Math.min(1,soft[i]*2)*255}
+ x.putImageData(im,0,0);const out=C(S.w,S.h),o=out.getContext('2d');o.drawImage(S.img,0,0);o.imageSmoothingQuality='high';o.drawImage(c,0,0,S.w,S.h);return out}
+function boxf(a,w,h,r){const pass=(s,W,H)=>{const o=new Float32Array(W*H);for(let y=0;y<H;y++){let z=0,n=0;for(let x=0;x<Math.min(r,W);x++){z+=s[y*W+x];n++}for(let x=0;x<W;x++){if(x+r<W){z+=s[y*W+x+r];n++}if(x-r-1>=0){z-=s[y*W+x-r-1];n--}o[x*H+y]=z/n}}return o};return pass(pass(a,w,h),h,w)}
+function apply(clean){up(T.img,S.img);up(T.mask,S.mask);up(T.clean,clean||makeClean(),true);buildParticles();t=0;dir=0;resize();state()}
+async function demo(D=DEMO){const[f,c,m,l]=await Promise.all([D.full,D.clean,D.mask,D.lab].map(u=>u?load(u):null));S.w=f.width;S.h=f.height;S.asp=S.w/S.h;S.cover=D===DEMO;S.img=f;S.mask=m;S.lab=l;S.scene=D;$('mask').hidden=true;$('scene').textContent=D===DEMO?'Сцена: группа':'Сцена: один';apply(c)}
+
+/* ---------- own pictures: everything stays in the browser ---------- */
+const CDN='https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/',LOCAL='vendor/selfie_segmentation/';let seg;
+const script=u=>new Promise((r,j)=>{const s=document.createElement('script');s.src=u;s.crossOrigin='anonymous';s.onload=r;s.onerror=()=>{s.remove();j(Error('cdn'))};document.head.append(s)});
+// served over http: use the bundled copy; opened as a file, browsers block local wasm, so take it from the CDN
+async function segLib(){if(location.protocol.startsWith('http'))try{await script(LOCAL+'selfie_segmentation.js');return LOCAL}catch{}await script(CDN+'selfie_segmentation.js');return CDN}
+async function segment(img){
+ if(!seg){const base=await segLib();const g=new SelfieSegmentation({locateFile:f=>base+f});g.setOptions({modelSelection:0});seg=g}
+ const res=await new Promise((r,j)=>{const to=setTimeout(()=>j(Error('timeout')),40000);seg.onResults(x=>{clearTimeout(to);const c=C(256,256);c.getContext('2d').drawImage(x.segmentationMask,0,0,256,256);r(c)});seg.send({image:img}).catch(j)});
+ // guided filter: snap the coarse mask to real edges of the picture
+ const k=Math.min(1,700/Math.max(S.w,S.h)),w=Math.round(S.w*k),h=Math.round(S.h*k),c=C(w,h),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,w,h);const im=x.getImageData(0,0,w,h);x.clearRect(0,0,w,h);x.imageSmoothingQuality='high';x.drawImage(res,0,0,w,h);const sd=x.getImageData(0,0,w,h);
+ let opaque=true;for(let i=3;i<sd.data.length;i+=4)if(sd.data[i]<250){opaque=false;break}
+ const n=w*h,I=new Float32Array(n),P=new Float32Array(n);for(let i=0;i<n;i++){I[i]=(im.data[i*4]*.3+im.data[i*4+1]*.59+im.data[i*4+2]*.11)/255;P[i]=(opaque?sd.data[i*4]:sd.data[i*4+3])/255}
+ const r=Math.max(3,Math.round(Math.max(w,h)*.009)),b=a=>boxf(a,w,h,r),mi=b(I),mp=b(P),ii=b(I.map(v=>v*v)),ip=b(I.map((v,i)=>v*P[i])),A=new Float32Array(n),D=new Float32Array(n);for(let i=0;i<n;i++){A[i]=(ip[i]-mi[i]*mp[i])/(ii[i]-mi[i]*mi[i]+4e-4);D[i]=mp[i]-A[i]*mi[i]}const ma=b(A),mb=b(D);let area=0;
+ for(let i=0;i<n;i++){let v=Math.min(1,Math.max(0,(ma[i]*I[i]+mb[i]-.3)/.4));v=v*v*(3-2*v);area+=v;im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=v*255;im.data[i*4+3]=255}x.putImageData(im,0,0);
+ const o=C(S.w,S.h),q=o.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(c,0,0,S.w,S.h);return{m:o,part:area/n}}
+async function own(file){
+ if(!file||!started)return;if(!file.type.startsWith('image/'))return say('Нужен файл изображения: JPG, PNG или WebP.',4000);
+ const url=URL.createObjectURL(file);let i;try{i=await load(url)}catch{URL.revokeObjectURL(url);return say('Не удалось открыть этот файл. Попробуйте JPG или PNG.',4000)}
+ const k=Math.min(1,1920/Math.max(i.naturalWidth,i.naturalHeight)),c=C(i.naturalWidth*k,i.naturalHeight*k),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(url);
+ S.w=c.width;S.h=c.height;S.asp=S.w/S.h;S.cover=false;S.lab=null;S.scene=null;dir=0;t=0;
+ const d=x.getImageData(0,0,S.w,S.h),n=S.w*S.h;let tr=0;for(let q=3;q<d.data.length;q+=4)if(d.data[q]<128)tr++;
+ $('mask').hidden=false;
+ if(tr>n*.02){const m=C(S.w,S.h),mx=m.getContext('2d'),md=mx.createImageData(S.w,S.h);for(let q=0;q<n;q++){const v=d.data[q*4+3];md.data[q*4]=md.data[q*4+1]=md.data[q*4+2]=v;md.data[q*4+3]=255}mx.putImageData(md,0,0);
+  const bg=C(S.w,S.h),b=bg.getContext('2d'),g=b.createLinearGradient(0,0,0,S.h);g.addColorStop(0,'#3b332d');g.addColorStop(1,'#1b1613');b.fillStyle=g;b.fillRect(0,0,S.w,S.h);const f=C(S.w,S.h),fx=f.getContext('2d');fx.drawImage(bg,0,0);fx.drawImage(c,0,0);S.img=f;S.mask=m;say('');return apply(bg)}
+ S.img=c;say('Ищу человека на картинке…');
+ try{const r=await segment(c);S.mask=r.m;apply();say('');if(r.part<.01){say('Автоматически выделить не вышло. Закрасьте объект кистью.',5000);edit()}}
+ catch(e){console.warn(e);const m=C(S.w,S.h),mx=m.getContext('2d');mx.fillRect(0,0,S.w,S.h);S.mask=m;apply();say('Автовыделение недоступно без интернета. Закрасьте объект кистью.',5000);edit()}}
+
+/* ---------- mask brush ---------- */
+const pc=$('paint'),px=pc.getContext('2d');const PAL=[[40,225,200],[255,120,90],[250,210,60],[110,150,255],[230,110,240],[120,230,90],[255,160,200],[160,120,80]],rgb=()=>`rgb(${PAL[$('who').value]})`;PAL.forEach((_,i)=>$('who').add(new Option(i+1,i)));let erase=false,cur=null,held=false,work;
+function edit(){t=0;dir=0;work=C(S.w,S.h);const x=work.getContext('2d'),im=S.mask;x.drawImage(im,0,0,S.w,S.h);const d=x.getImageData(0,0,S.w,S.h);const{L,w,h}=S.L;for(let y=0,i=0;y<S.h;y++)for(let X=0;X<S.w;X++,i+=4){const p=PAL[L[(y*h/S.h|0)*w+(X*w/S.w|0)]];d.data[i+3]=d.data[i];d.data[i]=p[0];d.data[i+1]=p[1];d.data[i+2]=p[2]}x.putImageData(d,0,0);B.classList.add('editing');paint()}
+function paint(){if(!work)return;const r=dpr();pc.width=innerWidth*r;pc.height=innerHeight*r;const[a,b,w,h]=S.rect;px.globalAlpha=.55;px.drawImage(work,a,b,w,h);px.globalAlpha=1;if(cur){px.strokeStyle='#fff';px.lineWidth=2;px.beginPath();px.arc(cur[0]*r,cur[1]*r,$('bs').value*r,0,7);px.stroke()}}
+function stroke(a,b){const r=dpr(),k=S.w/S.rect[2],x=work.getContext('2d'),m=p=>[(p[0]*r-S.rect[0])*k,(p[1]*r-S.rect[1])*k];x.globalCompositeOperation=erase?'destination-out':'source-over';x.strokeStyle=rgb();x.lineCap='round';x.lineWidth=$('bs').value*2*r*k;x.beginPath();x.moveTo(...m(a));const q=m(b);x.lineTo(q[0]+.01,q[1]);x.stroke()}
+pc.onpointerdown=e=>{held=true;pc.setPointerCapture(e.pointerId);cur=[e.clientX,e.clientY];stroke(cur,cur);paint()};pc.onpointermove=e=>{const n=[e.clientX,e.clientY];if(held)stroke(cur,n);cur=n;paint()};pc.onpointerup=pc.onpointercancel=()=>held=false;
+const tool=e=>{erase=e;$('add').setAttribute('aria-pressed',!e);$('era').setAttribute('aria-pressed',e)};$('add').onclick=()=>tool(false);$('era').onclick=()=>tool(true);
+$('clr').onclick=()=>{work.getContext('2d').clearRect(0,0,S.w,S.h);paint()};$('mask').onclick=edit;
+$('done').onclick=()=>{const m=C(S.w,S.h),x=m.getContext('2d');x.drawImage(work,0,0);const d=x.getImageData(0,0,S.w,S.h);const lb=C(S.w,S.h),lx=lb.getContext('2d'),ld=lx.createImageData(S.w,S.h);for(let i=0;i<d.data.length;i+=4){const A=d.data[i+3];if(A>200)for(let k=0;k<8;k++)if(Math.abs(d.data[i]-PAL[k][0])+Math.abs(d.data[i+1]-PAL[k][1])+Math.abs(d.data[i+2]-PAL[k][2])<12){ld.data[i]=k*30+15;break}ld.data[i+3]=255;d.data[i]=d.data[i+1]=d.data[i+2]=A;d.data[i+3]=255}x.putImageData(d,0,0);lx.putImageData(ld,0,0);S.mask=m;S.lab=lb;B.classList.remove('editing');apply();if(!S.n)say('Ничего не выделено: рассыпаться нечему.',3500)};
+
+/* ---------- synthesised sound ---------- */
+const NAMES={s:['Сухой','С эхом','Глубокий удар','Металл','Пустота'],h:['Тёплый гул','Хор','Глубокий бас']};
+const ROW={s:'Щелчок',h:'Возвращение'},pick={s:3,h:1},BUF={};
+let ac,out,tapRec,gust,ping;
+const jobs=[],oc=window.OfflineAudioContext&&new OfflineAudioContext(2,44100,44100);
+function addSnd(k,v){jobs.push((async()=>{const b=Uint8Array.from(atob(v),c=>c.charCodeAt(0));BUF[k]=await oc.decodeAudioData(b.buffer)})().catch(e=>console.warn('sound',k,e)))}
+const pageDone=new Promise(r=>document.readyState==='complete'?r():addEventListener('load',r)),ready=pageDone.then(()=>Promise.all(jobs));
+function audio(){if(ac)return;ac=new(window.AudioContext||webkitAudioContext)();out=ac.createGain();out.connect(ac.destination);tapRec=ac.createMediaStreamDestination();out.connect(tapRec);out.gain.value=sound?1:0}
+function voice(k,v,off=0,loop=false,delay=0){const b=BUF[k];if(!b)return null;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;if(loop){s.loop=true;s.loopStart=.2;s.loopEnd=12.2}g.gain.value=v;s.connect(g).connect(out);s.start(ac.currentTime+delay,Math.max(0,off));return{s,g}}
+function fade(v,sec=.12){if(!v)return;const q=ac.currentTime;v.g.gain.cancelScheduledValues(q);v.g.gain.setTargetAtTime(0,q,sec/2);try{v.s.stop(q+sec*4)}catch{}}
+function hit(){voice('s'+pick.s,.9)}
+// the dissolve itself is silent after the snap; on the way back the hum peaks exactly when the last figure is whole
+function blow(sec,rev){hush();fade(ping);if(!rev)return;const long=sec>7,C=long?11:6.8;gust=voice((long?'l':'h')+pick.h,0,C-sec,false,Math.max(0,sec-C));if(gust)gust.g.gain.linearRampToValueAtTime(.95,ac.currentTime+.3)}
+function hush(){fade(gust);gust=null}
+function preview(k,i){pick[k]=i;marks();audio();ac.resume();ready.then(()=>{if(!BUF[k+i])return say('Этот звук не загрузился: файл открыт не полностью.',3000);hush();fade(ping,.05);ping=voice(k+i,k==='s'?.9:.95)})}
+const marks=()=>document.querySelectorAll('#snds button').forEach(b=>b.setAttribute('aria-pressed',pick[b.dataset.k]==b.dataset.i));
+for(const k of'sh'){const d=document.createElement('div');d.innerHTML='<b>'+ROW[k]+'</b>';NAMES[k].forEach((n,j)=>{const b=document.createElement('button');b.textContent=(j+1)+'. '+n;b.dataset.k=k;b.dataset.i=j+1;b.onclick=()=>preview(k,j+1);d.append(b)});$('snds').append(d)}marks();
+$('pick').onclick=()=>{const h=$('snds').hidden=!$('snds').hidden;$('pick').setAttribute('aria-expanded',!h)};
+
+/* ---------- control ---------- */
+function state(){B.classList.toggle('playing',dir!==0);$('back').disabled=t<=0&&dir<=0;$('hint').textContent=t>=END?'Нажмите, чтобы вернуть':'Нажмите на фигуру: распад начнётся с этой точки';$('hint').style.visibility=t>0&&t<END?'hidden':''}
+function play(pt){if(!started||!S.n)return;if(t>=END||t<=0||pt){t=0;pt?clickOrigin(...pt):autoOrigin()}audio();ac.resume();if(t===0){hit();flash=1}dir=1;blow(END-t-1);state()}
+function back(){if(t<=0)return;audio();ac.resume();dir=-1;blow(t/1.5,true);state()}
+cv.onpointerdown=e=>{if(dir)return;if(t>=END)return back();const r=dpr(),x=(e.clientX*r-S.rect[0])/S.rect[2]*S.asp,y=(e.clientY*r-S.rect[1])/S.rect[3];play([x,y])};
+$('scene').onclick=()=>started&&demo(S.scene===DEMO?GROUP:DEMO);$('snap').onclick=()=>play();$('back').onclick=back;
+$('seek').oninput=e=>{if(dir){dir=0;hush()}t=e.target.value*END;state()};
+$('wind').onclick=()=>{wind*=-1;$('wind').textContent=wind>0?'Ветер →':'Ветер ←';if(t<=0)autoOrigin()};
+$('snd').onclick=()=>{sound=!sound;$('snd').setAttribute('aria-pressed',sound);$('snd').textContent=sound?'Звук вкл':'Звук выкл';if(out)out.gain.value=sound?1:0};
+$('file').onchange=e=>{own(e.target.files[0]);e.target.value=''};
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();own(e.dataTransfer.files[0])});
+addEventListener('keydown',e=>{if(e.code==='Space'&&!B.classList.contains('editing')&&!/BUTTON|INPUT/.test(e.target.tagName)){e.preventDefault();if(!dir)t>=END?back():play()}});
+addEventListener('pointermove',()=>{B.classList.add('awake');clearTimeout(state.w);state.w=setTimeout(()=>B.classList.remove('awake'),1400)});
+$('rec').onclick=()=>{if(recorder)return;if(!window.MediaRecorder||!cv.captureStream)return say('Этот браузер не умеет записывать видео с холста.',4000);if(!S.n)return;
+ audio();const st=cv.captureStream(60);tapRec.stream.getAudioTracks().forEach(a=>st.addTrack(a));const mt=['video/mp4;codecs=avc1.640033,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'';
+ const ch=[];recorder=new MediaRecorder(st,{mimeType:mt||undefined,videoBitsPerSecond:18e6});recorder.ondataavailable=e=>e.data.size&&ch.push(e.data);recorder.onstop=()=>{const b=new Blob(ch,{type:recorder.mimeType}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='v-prah.'+(b.type.includes('mp4')?'mp4':'webm');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);recorder=null;$('rec').textContent='Записать видео'};
+ t=0;dir=0;state();recorder.start(500);$('rec').textContent='Идёт запись';setTimeout(()=>play(),700)};
+
+/* ---------- render ---------- */
+const dpr=()=>Math.min(devicePixelRatio||1,mobile?1.75:Math.max(1,Math.min(2,Math.sqrt(4.2e6/(innerWidth*innerHeight)))));
+function resize(){const r=dpr(),W=Math.round(innerWidth*r),H=Math.round(innerHeight*r);if(cv.width!==W||cv.height!==H||!resize.ok){cv.width=W;cv.height=H;resize.ok=1;gl.bindTexture(gl.TEXTURE_2D,T.fb);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,FB);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,T.fb,0)}
+ const s=S.cover?Math.max(W/S.w,H/S.h):Math.min(W/S.w,H/S.h);S.rect=[(W-S.w*s)/2,(H-S.h*s)/2,S.w*s,S.h*s];if(B.classList.contains('editing'))paint()}
+addEventListener('resize',resize);
+function common(P){const u=P.u;gl.useProgram(P.p);gl.uniform1f(u.uTime,t);gl.uniform1f(u.uAsp,S.asp);gl.uniform1f(u.uSpread,SPREAD);gl.uniform4fv(u['uG[0]'],S.g.flat());bind(5,T.lab,u.uLab);gl.uniform1f(u.uWind,wind);gl.uniform2f(u.uRes,cv.width,cv.height);gl.uniform4f(u.uRect,...S.rect)}
+const bind=(i,x,l)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,x);gl.uniform1i(l,i)};
+function draw(){gl.viewport(0,0,cv.width,cv.height);gl.bindFramebuffer(gl.FRAMEBUFFER,FB);gl.disable(gl.BLEND);gl.bindVertexArray(vQ);common(PB);bind(0,T.img,PB.u.uImg);bind(1,T.clean,PB.u.uClean);bind(2,T.mask,PB.u.uMask);
+ const full=S.rect[0]<=.5&&S.rect[1]<=.5;gl.uniform1f(PB.u.uFeather,full?0:Math.min(S.rect[2],S.rect[3])*.05);gl.drawArrays(gl.TRIANGLES,0,3);
+ if(t>0&&t<END&&S.n){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.bindVertexArray(vP);common(PP);bind(0,T.img,PP.u.uImg);gl.uniform1f(PP.u.uPx,dpr());gl.drawArrays(gl.POINTS,0,S.n);gl.disable(gl.BLEND)}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindVertexArray(vQ);gl.useProgram(PO.p);bind(0,T.fb,PO.u.uT);gl.uniform2f(PO.u.uRes,cv.width,cv.height);gl.uniform1f(PO.u.uSeed,Math.random());gl.uniform1f(PO.u.uFlash,flash*flash);const z=Math.min(1,t/END);gl.uniform1f(PO.u.uZoom,1+.045*z*z*(3-2*z));gl.drawArrays(gl.TRIANGLES,0,3)}
+function frame(now){const dt=Math.min(.4,(now-last)/1000||0);last=now;flash=Math.max(0,flash-dt*3.2);
+ if(dir){t+=dt*(dir>0?1:-1.5);if(t>=END||t<=0){t=Math.max(0,Math.min(END,t));const d=dir;dir=0;if(d<0)gust=null; /* let the final hit ring out */if(recorder&&d>0)setTimeout(()=>recorder&&recorder.stop(),500);state()}$('seek').value=t/END}
+ if(!dir&&!$('seek').matches(':active'))$('seek').value=t/END;draw();requestAnimationFrame(frame)}
+const paint2=()=>new Promise(r=>{let d=0;const f=()=>d++||r();requestAnimationFrame(()=>requestAnimationFrame(f));setTimeout(f,300)});
+(async()=>{const p=$('poster'),i=await load(DEMO.full);p.width=i.width;p.height=i.height;p.getContext('2d').drawImage(i,0,0);
+ if(!gl)throw Error('no webgl2');say('Готовлю эффект…');await paint2(); // the figure is on screen while the graphics driver compiles shaders
+ PB=prog(VS_Q,FS_BASE);PP=prog(VS_P,FS_P);PO=prog(VS_Q,FS_POST);
+T={img:tex(),clean:tex(true),mask:tex(),lab:tex(),fb:tex()};FB=gl.createFramebuffer();vQ=gl.createVertexArray();vP=gl.createVertexArray();buf=gl.createBuffer();
+gl.bindVertexArray(vP);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.FLOAT,false,24,8);
+gl.bindTexture(gl.TEXTURE_2D,T.lab);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
+ await demo();frame(performance.now());started=true;p.remove();say('')})().catch(fail);
+</script>
+@@sounds@@
+</body></html>
