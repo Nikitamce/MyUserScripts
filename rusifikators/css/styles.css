@@ -16,12 +16,6 @@
   initial-value: 0px;
 }
 
-@property --zog-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-
 :root {
   color-scheme: light dark;
   view-transition-name: none;
@@ -2534,14 +2528,18 @@ a.res-link:hover .res-arrow {
   text-transform: uppercase;
 }
 
-/* Boosty Full-Width Card */
+/* Boosty Full-Width Card — calm satin ember sheen */
 .res-link--boosty {
-  border: 1px solid color-mix(in srgb, #f15f2c 52%, var(--border));
+  border: 1px solid color-mix(in srgb, #ee5d25 42%, var(--border));
   background:
-    radial-gradient(120% 140% at 0% 50%, rgb(241 95 44 / 0.22), transparent 55%),
-    radial-gradient(90% 140% at 100% 50%, rgb(255 154 60 / 0.16), transparent 60%),
+    radial-gradient(110% 150% at 0% 50%, rgb(238 93 37 / 0.16), transparent 58%),
+    radial-gradient(90% 150% at 100% 50%, rgb(255 154 72 / 0.1), transparent 62%),
     var(--bg-elevated);
-  box-shadow: 0 10px 28px rgb(241 95 44 / 0.14);
+  box-shadow: 0 8px 24px rgb(238 93 37 / 0.1);
+  transition:
+    transform 0.55s var(--ease-out-expo),
+    border-color 0.55s ease,
+    box-shadow 0.55s ease;
 }
 
 .res-link--boosty::after {
@@ -2550,63 +2548,76 @@ a.res-link:hover .res-arrow {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background: linear-gradient(112deg, transparent 25%, rgb(255 190 120 / 0.2) 50%, transparent 75%);
-  transform: translateX(-125%);
-  transition: transform 0.75s var(--ease-out-expo);
+  background: linear-gradient(110deg, transparent 28%, rgb(255 200 145 / 0.14) 50%, transparent 72%);
+  transform: translateX(-115%);
+  transition: transform 1.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 a.res-link--boosty:hover {
   transform: translateY(-2px);
-  border-color: #ff7838;
-  box-shadow: 0 14px 36px rgb(241 95 44 / 0.28);
+  border-color: color-mix(in srgb, #ff7d3c 75%, var(--border));
+  box-shadow: 0 12px 32px rgb(238 93 37 / 0.22);
 }
 
 a.res-link--boosty:hover::after {
-  transform: translateX(125%);
+  transform: translateX(115%);
 }
 
 .res-link--boosty .res-icon {
-  background: linear-gradient(135deg, #ff7838 0%, #e0431c 100%);
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(135deg, #f57c2c 0%, #e44b1d 100%);
   color: #ffffff;
-  box-shadow: 0 6px 18px rgb(241 95 44 / 0.42);
+  box-shadow: 0 6px 16px rgb(238 93 37 / 0.32);
+  transition: transform 0.55s var(--ease-out-expo), box-shadow 0.55s ease;
+}
+
+a.res-link--boosty:hover .res-icon {
+  transform: scale(1.04);
+  box-shadow: 0 8px 22px rgb(238 93 37 / 0.45);
+}
+
+.res-link--boosty .res-info,
+.res-link--boosty .res-wide-tag,
+.res-link--boosty .res-arrow {
+  position: relative;
+  z-index: 1;
 }
 
 .res-link--boosty .res-wide-tag {
-  background: rgb(241 95 44 / 0.18);
-  color: light-dark(#c2410c, #ff9666);
-  border: 1px solid rgb(241 95 44 / 0.35);
+  background: rgb(238 93 37 / 0.14);
+  color: light-dark(#c2410c, #ffa073);
+  border: 1px solid rgb(238 93 37 / 0.3);
 }
 
-/* Zone of Games Full-Width Showcase Card (Animated Conic Aura Border + Holo Sweep) */
+/* Zone of Games Full-Width Showcase Card — refined slow breathing crimson-gold silk aura */
 .res-link--zog {
-  border: 1.5px solid transparent;
+  border: 1px solid color-mix(in srgb, #e11d48 42%, var(--border));
   background:
-    linear-gradient(
-      125deg,
-      color-mix(in srgb, #e11d48 16%, var(--bg-elevated)) 0%,
-      color-mix(in srgb, #7c3aed 14%, var(--bg-elevated)) 52%,
-      color-mix(in srgb, #f59e0b 12%, var(--bg-elevated)) 100%
-    ) padding-box,
-    conic-gradient(
-      from var(--zog-angle),
-      #f43f5e,
-      #a855f7,
-      #38bdf8,
-      #f59e0b,
-      #f43f5e
-    ) border-box;
-  box-shadow: 0 12px 32px rgb(225 29 72 / 0.18);
+    radial-gradient(115% 160% at 0% 50%, rgb(225 29 72 / 0.16), transparent 56%),
+    radial-gradient(95% 160% at 100% 50%, rgb(244 188 79 / 0.12), transparent 60%),
+    var(--bg-elevated);
+  box-shadow: 0 8px 26px rgb(225 29 72 / 0.12);
+  transition:
+    transform 0.6s var(--ease-out-expo),
+    border-color 0.6s ease,
+    box-shadow 0.6s ease;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .res-link--zog {
-    animation: zog-border-spin 6s linear infinite;
+    animation: zog-gentle-breathe 9s ease-in-out infinite;
   }
 }
 
-@keyframes zog-border-spin {
-  to {
-    --zog-angle: 360deg;
+@keyframes zog-gentle-breathe {
+  0%, 100% {
+    border-color: color-mix(in srgb, #e11d48 38%, var(--border));
+    box-shadow: 0 8px 24px rgb(225 29 72 / 0.1);
+  }
+  50% {
+    border-color: color-mix(in srgb, #f4bc4f 48%, #e11d48);
+    box-shadow: 0 10px 30px rgb(225 29 72 / 0.2), 0 0 18px rgb(244 188 79 / 0.08);
   }
 }
 
@@ -2618,35 +2629,37 @@ a.res-link--boosty:hover::after {
   pointer-events: none;
   background: linear-gradient(
     108deg,
-    transparent 20%,
-    rgb(255 255 255 / 0.16) 46%,
-    rgb(244 63 94 / 0.16) 54%,
-    transparent 78%
+    transparent 26%,
+    rgb(255 232 195 / 0.12) 48%,
+    rgb(244 63 94 / 0.1) 54%,
+    transparent 74%
   );
-  transform: translateX(-130%);
-  transition: transform 0.8s var(--ease-out-expo);
+  transform: translateX(-115%);
+  transition: transform 1.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 a.res-link--zog:hover {
-  transform: translateY(-3px) scale(1.006);
-  box-shadow: 0 16px 42px rgb(225 29 72 / 0.3), 0 0 24px rgb(168 85 247 / 0.22);
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, #f43f5e 75%, #f4bc4f);
+  box-shadow: 0 14px 36px rgb(225 29 72 / 0.24), 0 0 22px rgb(244 188 79 / 0.12);
 }
 
 a.res-link--zog:hover::before {
-  transform: translateX(130%);
+  transform: translateX(115%);
 }
 
 .res-link--zog .res-icon {
   position: relative;
   z-index: 1;
-  background: linear-gradient(135deg, #f43f5e 0%, #9333ea 100%);
+  background: linear-gradient(135deg, #e11d48 0%, #9f1239 55%, #b45309 100%);
   color: #ffffff;
-  box-shadow: 0 6px 20px rgb(225 29 72 / 0.45);
-  transition: transform 0.35s var(--ease-out-expo);
+  box-shadow: 0 6px 18px rgb(225 29 72 / 0.34);
+  transition: transform 0.6s var(--ease-out-expo), box-shadow 0.6s ease;
 }
 
 a.res-link--zog:hover .res-icon {
-  transform: rotate(-6deg) scale(1.08);
+  transform: scale(1.045);
+  box-shadow: 0 8px 24px rgb(225 29 72 / 0.46);
 }
 
 .res-link--zog .res-info,
@@ -2657,9 +2670,9 @@ a.res-link--zog:hover .res-icon {
 }
 
 .res-link--zog .res-wide-tag {
-  background: linear-gradient(135deg, rgb(244 63 94 / 0.2), rgb(168 85 247 / 0.2));
+  background: linear-gradient(135deg, rgb(225 29 72 / 0.15), rgb(244 188 79 / 0.15));
   color: light-dark(#be123c, #fda4af);
-  border: 1px solid rgb(244 63 94 / 0.38);
+  border: 1px solid rgb(244 63 94 / 0.32);
 }
 
 /* Step-by-Step Installation Guide */

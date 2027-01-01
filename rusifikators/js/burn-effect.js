@@ -1,21 +1,24 @@
 /**
- * Realistic Paper/Canvas Burn Reveal Engine for Translate by Nikitamce
+ * Cinematic Paper-Combustion Reveal Engine for Translate by Nikitamce
  * -------------------------------------------------------------------
- * - Hover 0.0s -> 1.0s: calm
- * - Hover 1.0s -> 3.0s: subtle smoldering ember glow & rare sparks under bottom-left EN logo
- * - Hover 3.0s+: organic FBM fractal burn sweeps diagonally from bottom-left (eating EN poster + EN logo)
- *   to reveal the RU poster + bottom-right RU logo underneath!
- * - Mouse leave: smooth reverse reformation ("заживление из пепла") back to EN poster + EN logo.
- * - Uses GPU WebGL fragment shader + Canvas2D flying sparks on HTTP/HTTPS, with an automatic
- *   zero-taint CSS mask + Canvas2D sparks fallback on file:// or when WebGL is unavailable.
+ * Physical multi-stage paper burn on WebGL + Canvas2D smoke/sparks/ash:
+ *  - 0.0s .. 1.0s hover : calm
+ *  - 1.0s .. 3.0s hover : quiet thermal smolder & fine smoke wisps under bottom-left EN logo
+ *  - 3.0s .. 6.4s hover : slow, organic domain-warped paper burn (3.4s) with:
+ *      • subtle heat-shimmer & toasted sepia paper darkening ahead of the flame
+ *      • velvety charred carbon rim with glowing ember fiber veins
+ *      • thin, high-detail flickering white-gold -> orange-scarlet combustion line
+ *      • soft drop-shadow & warm ember cast onto the RU poster underneath (3D layer depth!)
+ *      • crisp micro-sparks with motion trails, drifting charcoal ash flakes & soft rising smoke
+ *  - Mouse leave        : slow, gentle 1.8s reverse ash-healing reformation back to EN
  */
 (() => {
   "use strict";
 
   const SMOLDER_START_MS = 1000;
   const IGNITE_AT_MS = 3000;
-  const BURN_DURATION_MS = 1650;
-  const HEAL_DURATION_MS = 900;
+  const BURN_DURATION_MS = 3800;
+  const HEAL_DURATION_MS = 2000;
 
   const VERT_SRC = `
     attribute vec2 a_pos;
@@ -28,98 +31,154 @@
   `;
 
   const FRAG_SRC = `
-    precision mediump float;
+    precision highp float;
     varying vec2 v_uv;
     uniform sampler2D u_tex;
     uniform float u_progress;   // 0.0 = intact EN, 1.0 = fully burned away
     uniform float u_smolder;    // 0.0 .. 1.0 during 1s..3s anticipation
     uniform float u_time;
     uniform vec2 u_res;
+    uniform float u_seed;
 
+    // Smooth gradient-like 2D value noise
     float hash(vec2 p) {
-      p = fract(p * vec2(123.34, 456.21));
-      p += dot(p, p + 45.32);
+      p = fract(p * vec2(127.1, 311.7) + u_seed);
+      p += dot(p, p + 34.345);
       return fract(p.x * p.y);
     }
 
-    float noise(vec2 p) {
+    float vnoise(vec2 p) {
       vec2 i = floor(p);
       vec2 f = fract(p);
-      f = f * f * (3.0 - 2.0 * f);
-      float a = hash(i);
-      float b = hash(i + vec2(1.0, 0.0));
-      float c = hash(i + vec2(0.0, 1.0));
-      float d = hash(i + vec2(1.0, 1.0));
-      return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+      vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+      return mix(
+        mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+        mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+        u.y
+      );
     }
 
     float fbm(vec2 p) {
-      float v = 0.0;
-      float amp = 0.5;
-      for (int i = 0; i < 5; i++) {
-        v += amp * noise(p);
-        p = p * 2.06 + vec2(1.7, 9.2);
+      float sum = 0.0;
+      float amp = 0.52;
+      mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+      for (int i = 0; i < 6; i++) {
+        sum += amp * vnoise(p);
+        p = rot * p * 2.04 + vec2(1.7, 9.2);
         amp *= 0.5;
       }
-      return v;
+      return sum;
     }
 
     void main() {
-      vec4 tex = texture2D(u_tex, v_uv);
-
-      // Aspect-corrected coordinates for organic burn front originating from bottom-left (0.08, 0.90)
       vec2 aspect = vec2(u_res.x / max(u_res.y, 1.0), 1.0);
-      vec2 origin = vec2(0.08, 0.90);
-      float dist = length((v_uv - origin) * aspect) / length(vec2(1.0, 1.0) * aspect);
+      vec2 p = v_uv * aspect;
 
-      float n1 = fbm(v_uv * vec2(5.2, 4.2) + vec2(0.0, -u_time * 0.06));
-      float n2 = fbm(v_uv * vec2(13.5, 11.5) - vec2(u_time * 0.14, u_time * 0.2));
-      float organic = dist * 0.78 + n1 * 0.28 + n2 * 0.09;
+      // Origin at bottom-left under the EN cutout logo
+      vec2 origin = vec2(0.10, 0.88) * aspect;
+      vec2 rel = p - origin;
+      // Real paper burns slightly faster upward (convection) & diagonally
+      vec2 biasRel = vec2(rel.x * 0.92, rel.y * 1.06);
+      float maxDist = length(vec2(aspect.x * 0.95, 0.95));
+      float baseDist = length(biasRel) / maxDist;
 
-      // Subtle smolder ember warming up in bottom-left corner between 1s and 3s
-      if (u_progress <= 0.001) {
+      // Domain-warped organic paper fiber distortion (realistic ragged burnt parchment edge)
+      vec2 warpField = vec2(
+        fbm(p * 3.1 + vec2(0.0, 2.3)),
+        fbm(p * 3.1 + vec2(5.2, 1.1))
+      );
+      float coarseFibers = fbm(p * 4.2 + (warpField - 0.5) * 1.45);
+      float fineFibers   = fbm(p * 14.5 + (warpField - 0.5) * 0.9);
+
+      // Slow upward flame lick turbulence right on the burning edge
+      float flameFlicker = fbm(vec2(p.x * 9.5, p.y * 7.0 + u_time * 1.65));
+
+      float burnField = baseDist * 0.76 + coarseFibers * 0.30 + fineFibers * 0.065;
+
+      // Phase A: Gentle smoldering ember under bottom-left EN logo (1.0s .. 3.0s)
+      if (u_progress <= 0.0005) {
+        vec4 tex = texture2D(u_tex, v_uv);
         if (u_smolder > 0.001) {
-          float spot = exp(-length((v_uv - origin) * aspect) * 5.2);
-          float pulse = 0.72 + 0.28 * sin(u_time * 6.5 + n2 * 5.0);
-          float glow = spot * u_smolder * pulse * (0.65 + 0.55 * n1);
-          vec3 emberCol = mix(vec3(0.95, 0.25, 0.04), vec3(1.0, 0.78, 0.25), clamp(glow * 1.4, 0.0, 1.0));
-          tex.rgb = mix(tex.rgb, tex.rgb * 0.65 + emberCol * 1.15, clamp(glow * 0.85, 0.0, 0.85));
+          float dSpot = length(rel);
+          float core = exp(-dSpot * 5.8);
+          float ring = exp(-dSpot * 3.2);
+          float breathe = 0.78 + 0.22 * sin(u_time * 3.4 + coarseFibers * 4.0);
+          float heat = core * u_smolder * breathe * (0.65 + 0.55 * fineFibers);
+
+          // Gently toast paper right at the ember spot before full ignition
+          vec3 toasted = mix(tex.rgb, tex.rgb * vec3(0.42, 0.22, 0.10), ring * u_smolder * 0.55);
+          vec3 ember = mix(vec3(0.75, 0.14, 0.02), vec3(1.0, 0.68, 0.18), clamp(heat * 1.5, 0.0, 1.0));
+          tex.rgb = mix(toasted, toasted * 0.55 + ember * 1.15, clamp(heat * 0.85, 0.0, 0.88));
         }
         gl_FragColor = tex;
         return;
       }
 
-      // Map progress 0..1 across full organic field (max ~1.22)
-      float threshold = mix(-0.10, 1.24, u_progress);
-      float edge = organic - threshold;
+      // Calibrated directly to visible burnField range (0.08 .. 1.04) so there is zero dead pause
+      // and the flame creeps steadily and hypnotically across the full poster
+      float threshold = mix(0.06, 1.06, u_progress);
+      // Slight flame lick modulation along the active edge
+      float edge = burnField - threshold - (flameFlicker - 0.5) * 0.022;
 
-      // Already burned completely -> transparent hole revealing RU poster + RU logo underneath!
+      // Behind the burned edge (edge < 0): cast a soft physical paper shadow & warm ember light
+      // directly over the revealed RU poster underneath so the burning layer feels 3D & real!
       if (edge < 0.0) {
-        discard;
+        float shadowDist = -edge;
+        if (shadowDist > 0.075) {
+          discard;
+        }
+        float shadowFalloff = (1.0 - smoothstep(0.0, 0.072, shadowDist));
+        float glowFalloff   = (1.0 - smoothstep(0.0, 0.032, shadowDist)) * (0.65 + 0.35 * flameFlicker);
+        // Dark curled-paper shadow + faint warm backlit ember tint
+        vec3 underCol = mix(vec3(0.03, 0.015, 0.01), vec3(0.95, 0.30, 0.04), glowFalloff * 0.45);
+        float underAlpha = clamp(shadowFalloff * 0.52 + glowFalloff * 0.26, 0.0, 0.72);
+        // Fade shadow out gracefully as burn reaches 100%
+        underAlpha *= (1.0 - smoothstep(0.92, 1.0, u_progress));
+        gl_FragColor = vec4(underCol, underAlpha);
+        return;
       }
 
-      // Frontier bands:
-      // 0.00 .. 0.032 : incandescent white-gold -> blazing orange-red flame edge
-      // 0.032 .. 0.085 : dark charred paper rim with glowing veins
-      // 0.085 .. 0.15  : warm heat-singed paper darkening
-      float flameBand = 1.0 - smoothstep(0.0, 0.042, edge);
-      float charBand  = (1.0 - smoothstep(0.025, 0.11, edge)) * smoothstep(0.0, 0.025, edge);
-      float singeBand = (1.0 - smoothstep(0.08, 0.18, edge)) * smoothstep(0.03, 0.08, edge);
+      // Subtle heat-shimmer UV distortion right ahead of the combustion line
+      float shimmerZone = (1.0 - smoothstep(0.0, 0.14, edge));
+      vec2 heatOffset = vec2(
+        sin(v_uv.y * 55.0 + u_time * 7.5),
+        cos(v_uv.x * 45.0 - u_time * 6.0)
+      ) * 0.0022 * shimmerZone;
+      vec4 tex = texture2D(u_tex, clamp(v_uv + heatOffset, 0.001, 0.999));
+
+      // Physical 5-stage paper combustion bands:
+      // 1. Toasted sepia paper browning (0.065 .. 0.20)
+      float toastMask = (1.0 - smoothstep(0.055, 0.21, edge)) * (0.72 + 0.45 * coarseFibers);
+      // 2. Deep blistered umber scorch (0.025 .. 0.085)
+      float scorchMask = 1.0 - smoothstep(0.022, 0.088, edge);
+      // 3. Matte charcoal carbonized ash edge (0.008 .. 0.042)
+      float charMask = 1.0 - smoothstep(0.006, 0.044, edge);
+      // 4. Fine glowing ember veins inside the charred paper rim
+      float emberVeins = smoothstep(0.56, 0.79, fineFibers * 0.65 + flameFlicker * 0.45) * charMask;
+      // 5. Razor-crisp active flame frontier (0.000 .. 0.017)
+      float fireWidth = 0.015 + 0.008 * flameFlicker;
+      float fireMask = 1.0 - smoothstep(0.0, fireWidth, edge);
+      float whiteCore = 1.0 - smoothstep(0.0, fireWidth * 0.36, edge);
 
       vec3 col = tex.rgb;
-      // Singed sepia darkening ahead of the fire
-      col = mix(col, col * vec3(0.45, 0.28, 0.16), singeBand * 0.7);
-      // Charred black carbon rim with flickering molten cracks
-      float cracks = smoothstep(0.54, 0.78, n2);
-      vec3 charCol = mix(vec3(0.06, 0.03, 0.02), vec3(0.95, 0.32, 0.05), cracks * 0.7);
-      col = mix(col, charCol, charBand * 0.94);
+      // Stage 1: warm sepia paper toast
+      float lum = dot(col, vec3(0.299, 0.587, 0.114));
+      vec3 sepia = vec3(lum * 1.02, lum * 0.68, lum * 0.36);
+      col = mix(col, sepia * 0.78, clamp(toastMask * 0.72, 0.0, 0.85));
 
-      // Blazing molten flame edge right at the dissolve frontier
-      float coreHeat = 1.0 - smoothstep(0.0, 0.017, edge);
-      vec3 fireCol = mix(vec3(1.0, 0.26, 0.02), vec3(1.0, 0.95, 0.65), coreHeat);
-      col = mix(col, fireCol * 1.35, flameBand);
+      // Stage 2: dark roasted scorch
+      col = mix(col, vec3(0.18, 0.075, 0.03), clamp(scorchMask * 0.82, 0.0, 0.88));
 
-      float alpha = smoothstep(0.0, 0.008, edge) * tex.a;
+      // Stage 3: velvety charcoal carbon edge with fine incandescent fiber veins
+      vec3 carbonCol = mix(vec3(0.035, 0.022, 0.018), vec3(0.95, 0.24, 0.02), emberVeins * 0.85);
+      col = mix(col, carbonCol, clamp(charMask * 0.96, 0.0, 0.97));
+
+      // Stage 4: living molten combustion edge (deep scarlet -> amber gold -> incandescent core)
+      vec3 flameRamp = mix(vec3(0.88, 0.14, 0.01), vec3(1.0, 0.58, 0.08), clamp(fireMask * 1.2, 0.0, 1.0));
+      flameRamp = mix(flameRamp, vec3(1.0, 0.96, 0.78), whiteCore * (0.75 + 0.25 * flameFlicker));
+      col = mix(col, flameRamp * 1.25, clamp(fireMask * 0.95, 0.0, 1.0));
+
+      float alpha = smoothstep(0.0, 0.004, edge) * tex.a;
       gl_FragColor = vec4(col, alpha);
     }
   `;
@@ -136,10 +195,6 @@
     return [toRatio(parts[0], 0.5), toRatio(parts[1], 0.3)];
   }
 
-  /**
-   * Draws an exact visual snapshot of the EN cover + dark scrim + bottom-left EN logo
-   * onto a 2D canvas so WebGL burns BOTH the EN poster and EN logo together seamlessly.
-   */
   function buildEnSnapshotCanvas(mediaEl, dpr) {
     const rect = mediaEl.getBoundingClientRect();
     const w = Math.max(2, Math.round(rect.width * dpr));
@@ -154,7 +209,6 @@
     const coverImg = mediaEl.querySelector(".card-cover--en");
     if (!coverImg || !coverImg.complete || coverImg.naturalWidth === 0) return null;
 
-    // 1. Replicate CSS object-fit: cover + object-position
     const iw = coverImg.naturalWidth;
     const ih = coverImg.naturalHeight;
     const scale = Math.max(w / iw, h / ih);
@@ -167,7 +221,6 @@
     const dy = (h - dh) * py;
     ctx.drawImage(coverImg, dx, dy, dw, dh);
 
-    // 2. Replicate .card-media-scrim gradient
     const grad = ctx.createLinearGradient(0, 0, 0, h);
     grad.addColorStop(0, "rgba(8, 10, 16, 0.34)");
     grad.addColorStop(0.4, "rgba(8, 10, 16, 0.0)");
@@ -175,7 +228,6 @@
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    // 3. Replicate bottom-left EN cutout logo in exact screen coordinates
     const logoImg = mediaEl.querySelector(".card-game-logo--en");
     if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
       const lRect = logoImg.getBoundingClientRect();
@@ -185,7 +237,7 @@
       const lh = lRect.height * dpr;
       if (lw > 2 && lh > 2) {
         ctx.save();
-        ctx.shadowColor = "rgba(0, 0, 0, 0.78)";
+        ctx.shadowColor = "rgba(0, 0, 0, 0.82)";
         ctx.shadowBlur = 14 * dpr;
         ctx.shadowOffsetY = 5 * dpr;
         ctx.drawImage(logoImg, lx, ly, lw, lh);
@@ -193,7 +245,6 @@
       }
     }
 
-    // Probe canvas taint (file:// or cross-origin without CORS throws here)
     try {
       ctx.getImageData(0, 0, 1, 1);
     } catch {
@@ -240,6 +291,7 @@
     const uSmolder = gl.getUniformLocation(prog, "u_smolder");
     const uTime = gl.getUniformLocation(prog, "u_time");
     const uRes = gl.getUniformLocation(prog, "u_res");
+    const uSeed = gl.getUniformLocation(prog, "u_seed");
 
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -247,6 +299,8 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+    const seedVal = 1.0 + Math.random() * 17.0;
 
     return {
       upload(sourceCanvas) {
@@ -271,6 +325,7 @@
         gl.uniform1f(uSmolder, smolder);
         gl.uniform1f(uTime, timeSec);
         gl.uniform2f(uRes, canvas.width, canvas.height);
+        gl.uniform1f(uSeed, seedVal);
         gl.drawArrays(gl.TRIANGLES, 0, 6);
       },
       destroy() {
@@ -286,20 +341,20 @@
       this.cardEl = cardEl;
       this.mediaEl = mediaEl;
       this.enLayer = mediaEl.querySelector(".burn-en-layer");
-      this.ruLogoWrap = mediaEl.querySelector(".card-logo-wrap--ru");
 
       this.glCanvas = null;
       this.glRenderer = null;
-      this.sparkCanvas = null;
-      this.sparkCtx = null;
+      this.fxCanvas = null;
+      this.fxCtx = null;
 
-      this.mode = "idle"; // idle | smoldering | burning | burned | healing
-      this.hovering = false;
+      this.mode = "idle"; // idle | smoldering | cooling | burning | burned | healing
       this.hoverStart = 0;
       this.phaseStart = 0;
-      this.progress = 0; // 0 = EN, 1 = RU
+      this.progress = 0;
       this.smolder = 0;
       this.sparks = [];
+      this.ashFlakes = [];
+      this.smokePuffs = [];
       this.rafId = null;
       this.useWebGL = false;
       this.lastFrame = 0;
@@ -314,28 +369,27 @@
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const rect = this.mediaEl.getBoundingClientRect();
 
-      if (!this.sparkCanvas) {
-        this.sparkCanvas = document.createElement("canvas");
-        this.sparkCanvas.className = "burn-spark-canvas";
-        this.sparkCanvas.setAttribute("aria-hidden", "true");
-        this.mediaEl.appendChild(this.sparkCanvas);
-        this.sparkCtx = this.sparkCanvas.getContext("2d");
+      if (!this.fxCanvas) {
+        this.fxCanvas = document.createElement("canvas");
+        this.fxCanvas.className = "burn-spark-canvas";
+        this.fxCanvas.setAttribute("aria-hidden", "true");
+        this.mediaEl.appendChild(this.fxCanvas);
+        this.fxCtx = this.fxCanvas.getContext("2d");
       }
       const sw = Math.max(2, Math.round(rect.width * dpr));
       const sh = Math.max(2, Math.round(rect.height * dpr));
-      if (this.sparkCanvas.width !== sw || this.sparkCanvas.height !== sh) {
-        this.sparkCanvas.width = sw;
-        this.sparkCanvas.height = sh;
+      if (this.fxCanvas.width !== sw || this.fxCanvas.height !== sh) {
+        this.fxCanvas.width = sw;
+        this.fxCanvas.height = sh;
       }
 
-      // Attempt WebGL snapshot (gracefully falls back to CSS mask on file://)
       const snap = buildEnSnapshotCanvas(this.mediaEl, dpr);
       if (snap) {
         if (!this.glCanvas) {
           this.glCanvas = document.createElement("canvas");
           this.glCanvas.className = "burn-webgl-canvas";
           this.glCanvas.setAttribute("aria-hidden", "true");
-          this.mediaEl.insertBefore(this.glCanvas, this.sparkCanvas);
+          this.mediaEl.insertBefore(this.glCanvas, this.fxCanvas);
           this.glRenderer = createWebGLRenderer(this.glCanvas);
         }
         if (this.glRenderer) {
@@ -349,13 +403,10 @@
 
     onEnter(e) {
       if (e.pointerType === "touch") return;
-      this.hovering = true;
       const now = performance.now();
-
       if (this.mode === "burned") return;
 
-      if (this.mode === "healing" && this.progress > 0.05) {
-        // Resume burning forward from current progress
+      if (this.mode === "healing" && this.progress > 0.04) {
         this.mode = "burning";
         this.phaseStart = now - this.progress * BURN_DURATION_MS;
         this.startLoop();
@@ -370,64 +421,163 @@
 
     onLeave(e) {
       if (e.pointerType === "touch") return;
-      this.hovering = false;
       const now = performance.now();
-
       if (this.mode === "idle") return;
 
       if (this.mode === "smoldering" && this.progress <= 0.001) {
-        // Cool off smolder gently
         this.mode = "cooling";
         this.phaseStart = now;
         this.startLoop();
         return;
       }
 
-      // Smooth reverse ash-healing back to EN!
       this.mode = "healing";
       this.phaseStart = now - (1 - this.progress) * HEAL_DURATION_MS;
       this.cardEl.dataset.burned = "false";
       this.startLoop();
     }
 
-    spawnSpark(w, h, alongFront) {
-      if (this.sparks.length > 75) return;
-      let sx, sy;
-      if (alongFront) {
-        // Spawn sparks along the advancing diagonal arc from bottom-left (0.08, 0.90)
-        const angle = -Math.PI * 0.55 + Math.random() * Math.PI * 0.65;
-        const maxR = Math.hypot(w, h) * 1.08;
-        const r = Math.max(12, this.progress * maxR + (Math.random() - 0.5) * 26);
-        sx = w * 0.08 + Math.cos(angle) * r;
-        sy = h * 0.90 + Math.sin(angle) * r;
-      } else {
-        // Rare ember sparks rising from bottom-left EN logo during smolder
-        sx = w * (0.04 + Math.random() * 0.24);
-        sy = h * (0.76 + Math.random() * 0.20);
+    sampleFrontierPoint(w, h, alongFront) {
+      if (!alongFront) {
+        return {
+          x: w * (0.06 + Math.random() * 0.16),
+          y: h * (0.78 + Math.random() * 0.16),
+        };
       }
-
-      if (sx < -20 || sx > w + 20 || sy < -20 || sy > h + 20) return;
-
-      const life = 0.45 + Math.random() * 0.65;
-      this.sparks.push({
-        x: sx,
-        y: sy,
-        vx: (Math.random() - 0.32) * 48,
-        vy: -(45 + Math.random() * 95),
-        size: 1.4 + Math.random() * 2.8,
-        life,
-        maxLife: life,
-        hot: Math.random() > 0.28,
-      });
+      // Match shader's organic diagonal frontier from (0.10, 0.88)
+      const angle = -Math.PI * 0.56 + Math.random() * Math.PI * 0.64;
+      const maxR = Math.hypot(w * 0.95, h * 0.95);
+      // Center of the active visible burn band (~0.18 behind raw threshold due to fbm offset)
+      const normFront = Math.max(0.02, this.progress * 1.18 - 0.14);
+      const r = normFront * maxR + (Math.random() - 0.5) * (w * 0.07);
+      return {
+        x: w * 0.10 + Math.cos(angle) * r,
+        y: h * 0.88 + Math.sin(angle) * r,
+      };
     }
 
-    updateAndDrawSparks(dt) {
-      if (!this.sparkCtx || !this.sparkCanvas) return;
-      const ctx = this.sparkCtx;
-      const w = this.sparkCanvas.width;
-      const h = this.sparkCanvas.height;
+    spawnParticles(w, h, alongFront, dpr) {
+      // 1. Crisp pinprick incandescent micro-sparks with trails
+      if (this.sparks.length < 55) {
+        const pt = this.sampleFrontierPoint(w, h, alongFront);
+        if (pt.x > -10 && pt.x < w + 10 && pt.y > -10 && pt.y < h + 10) {
+          const life = 0.7 + Math.random() * 1.05;
+          this.sparks.push({
+            x: pt.x,
+            y: pt.y,
+            px: pt.x,
+            py: pt.y,
+            vx: (Math.random() - 0.38) * 32 * dpr,
+            vy: -(28 + Math.random() * 58) * dpr,
+            size: (0.75 + Math.random() * 1.15) * dpr,
+            life,
+            maxLife: life,
+            phase: Math.random() * Math.PI * 2,
+            hot: Math.random() > 0.35,
+          });
+        }
+      }
+
+      // 2. Soft translucent rising smoke wisps
+      if (this.smokePuffs.length < 22 && Math.random() < (alongFront ? 0.42 : 0.25)) {
+        const pt = this.sampleFrontierPoint(w, h, alongFront);
+        if (pt.x > -20 && pt.x < w + 20 && pt.y > -20 && pt.y < h + 20) {
+          const life = 1.2 + Math.random() * 1.2;
+          this.smokePuffs.push({
+            x: pt.x,
+            y: pt.y,
+            vx: (Math.random() - 0.42) * 14 * dpr,
+            vy: -(16 + Math.random() * 24) * dpr,
+            radius: (10 + Math.random() * 16) * dpr,
+            grow: (18 + Math.random() * 16) * dpr,
+            life,
+            maxLife: life,
+          });
+        }
+      }
+
+      // 3. Tiny tumbling dark charcoal ash flakes
+      if (alongFront && this.ashFlakes.length < 24 && Math.random() < 0.36) {
+        const pt = this.sampleFrontierPoint(w, h, true);
+        if (pt.x > 0 && pt.x < w && pt.y > 0 && pt.y < h) {
+          const life = 0.9 + Math.random() * 1.1;
+          this.ashFlakes.push({
+            x: pt.x,
+            y: pt.y,
+            vx: (Math.random() - 0.35) * 26 * dpr,
+            vy: -(14 + Math.random() * 34) * dpr,
+            w: (1.5 + Math.random() * 2.6) * dpr,
+            h: (0.9 + Math.random() * 1.6) * dpr,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 5.0,
+            glow: Math.random() < 0.45,
+            life,
+            maxLife: life,
+          });
+        }
+      }
+    }
+
+    updateAndDrawParticles(dt) {
+      if (!this.fxCtx || !this.fxCanvas) return;
+      const ctx = this.fxCtx;
+      const w = this.fxCanvas.width;
+      const h = this.fxCanvas.height;
       ctx.clearRect(0, 0, w, h);
 
+      // Layer 1: Soft translucent dark-warm smoke wisps
+      for (let i = this.smokePuffs.length - 1; i >= 0; i--) {
+        const sm = this.smokePuffs[i];
+        sm.life -= dt;
+        if (sm.life <= 0) {
+          this.smokePuffs.splice(i, 1);
+          continue;
+        }
+        sm.x += sm.vx * dt + Math.sin(sm.life * 2.5 + i) * 6 * dt;
+        sm.y += sm.vy * dt;
+        sm.radius += sm.grow * dt;
+
+        const prog = 1 - sm.life / sm.maxLife;
+        const alpha = Math.sin(prog * Math.PI) * 0.14;
+        const g = ctx.createRadialGradient(sm.x, sm.y, 0, sm.x, sm.y, sm.radius);
+        g.addColorStop(0, `rgba(28, 18, 14, ${alpha.toFixed(3)})`);
+        g.addColorStop(0.55, `rgba(48, 30, 22, ${(alpha * 0.55).toFixed(3)})`);
+        g.addColorStop(1, "rgba(20, 12, 10, 0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(sm.x, sm.y, sm.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Layer 2: Tumbling charcoal ash flakes (some with fading ember edge)
+      for (let i = this.ashFlakes.length - 1; i >= 0; i--) {
+        const a = this.ashFlakes[i];
+        a.life -= dt;
+        if (a.life <= 0) {
+          this.ashFlakes.splice(i, 1);
+          continue;
+        }
+        a.x += a.vx * dt + Math.sin(a.life * 5.2 + i) * 14 * dt;
+        a.y += a.vy * dt;
+        a.rot += a.vrot * dt;
+
+        const t = a.life / a.maxLife;
+        ctx.save();
+        ctx.translate(a.x, a.y);
+        ctx.rotate(a.rot);
+        ctx.globalAlpha = Math.min(0.85, t * 1.15);
+        ctx.fillStyle = a.glow && t > 0.55 ? "#5a220c" : "#18110e";
+        ctx.fillRect(-a.w * 0.5, -a.h * 0.5, a.w, a.h);
+        if (a.glow && t > 0.55) {
+          ctx.fillStyle = "rgba(255, 130, 35, 0.85)";
+          ctx.fillRect(-a.w * 0.25, -a.h * 0.25, a.w * 0.45, a.h * 0.45);
+        }
+        ctx.restore();
+      }
+
+      // Layer 3: Crisp tiny glowing micro-sparks with delicate motion streaks
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
       for (let i = this.sparks.length - 1; i >= 0; i--) {
         const s = this.sparks[i];
         s.life -= dt;
@@ -435,31 +585,41 @@
           this.sparks.splice(i, 1);
           continue;
         }
-        s.x += s.vx * dt + Math.sin(s.life * 14 + i) * 14 * dt;
+        s.px = s.x;
+        s.py = s.y;
+        const curl = Math.sin(s.life * 7.5 + s.phase) * 18;
+        s.x += (s.vx + curl) * dt;
         s.y += s.vy * dt;
-        s.vy -= 18 * dt;
+        s.vy *= Math.max(0.92, 1 - dt * 0.35);
 
         const t = s.life / s.maxLife;
-        ctx.save();
-        ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = Math.min(1, t * 1.3);
-        const rad = s.size * (0.6 + 0.5 * t);
-        const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, rad * 2.6);
-        if (s.hot) {
-          g.addColorStop(0, "rgba(255, 250, 210, 1)");
-          g.addColorStop(0.4, "rgba(255, 138, 30, 0.9)");
-          g.addColorStop(1, "rgba(255, 50, 0, 0)");
-        } else {
-          g.addColorStop(0, "rgba(255, 175, 70, 0.95)");
-          g.addColorStop(0.5, "rgba(220, 60, 15, 0.5)");
-          g.addColorStop(1, "rgba(120, 20, 0, 0)");
-        }
-        ctx.fillStyle = g;
+        const flicker = 0.65 + 0.35 * Math.sin(s.life * 26 + s.phase);
+        const alpha = Math.min(1, t * 1.4) * flicker;
+
+        // Motion trail streak
+        ctx.strokeStyle = s.hot
+          ? `rgba(255, 196, 92, ${(alpha * 0.72).toFixed(3)})`
+          : `rgba(255, 108, 28, ${(alpha * 0.58).toFixed(3)})`;
+        ctx.lineWidth = s.size * 0.85;
+        ctx.lineCap = "round";
         ctx.beginPath();
-        ctx.arc(s.x, s.y, rad * 2.6, 0, Math.PI * 2);
+        ctx.moveTo(s.px, s.py);
+        ctx.lineTo(s.x, s.y);
+        ctx.stroke();
+
+        // Crisp hot pinpoint core
+        ctx.fillStyle = s.hot
+          ? `rgba(255, 250, 224, ${alpha.toFixed(3)})`
+          : `rgba(255, 152, 58, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.size * 0.72, 0, Math.PI * 2);
         ctx.fill();
-        ctx.restore();
       }
+      ctx.restore();
+    }
+
+    hasActiveParticles() {
+      return this.sparks.length > 0 || this.ashFlakes.length > 0 || this.smokePuffs.length > 0;
     }
 
     applyFallbackMask(progress, smolder) {
@@ -469,16 +629,14 @@
         this.enLayer.style.webkitMaskImage = "";
         this.enLayer.style.opacity = "1";
         this.mediaEl.style.setProperty("--burn-smolder", smolder.toFixed(3));
-        this.mediaEl.style.setProperty("--burn-radius", "-10%");
         return;
       }
-      const r = -6 + progress * 142;
-      const mask = `radial-gradient(circle at 8% 90%, transparent ${r - 4}%, rgba(0,0,0,0.4) ${r}%, black ${r + 7}%)`;
+      const r = -6 + progress * 144;
+      const mask = `radial-gradient(circle at 10% 88%, transparent ${r - 3}%, rgba(0,0,0,0.35) ${r}%, black ${r + 8}%)`;
       this.enLayer.style.maskImage = mask;
       this.enLayer.style.webkitMaskImage = mask;
       this.enLayer.style.opacity = progress >= 0.995 ? "0" : "1";
       this.mediaEl.style.setProperty("--burn-smolder", "0");
-      this.mediaEl.style.setProperty("--burn-radius", `${r.toFixed(1)}%`);
     }
 
     setDOMActiveVisuals(activeWebGL) {
@@ -493,6 +651,8 @@
     startLoop() {
       if (this.rafId) return;
       this.lastFrame = performance.now();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
       const tick = (now) => {
         const dt = Math.min(0.05, (now - this.lastFrame) / 1000);
         this.lastFrame = now;
@@ -506,35 +666,35 @@
             this.phaseStart = now;
             this.mediaEl.classList.add("is-burning");
           } else if (elapsed >= SMOLDER_START_MS) {
-            if (!reduced && !this.sparkCanvas) this.ensureCanvases();
-            this.smolder = (elapsed - SMOLDER_START_MS) / (IGNITE_AT_MS - SMOLDER_START_MS);
+            if (!reduced && !this.fxCanvas) this.ensureCanvases();
+            const rawS = (elapsed - SMOLDER_START_MS) / (IGNITE_AT_MS - SMOLDER_START_MS);
+            this.smolder = rawS * rawS; // Gentle quadratic warm-up
             this.mediaEl.classList.add("is-smoldering");
-            if (!reduced && Math.random() < 0.08 + this.smolder * 0.22 && this.sparkCanvas) {
-              this.spawnSpark(this.sparkCanvas.width, this.sparkCanvas.height, false);
+            if (!reduced && this.fxCanvas && Math.random() < 0.05 + this.smolder * 0.14) {
+              this.spawnParticles(this.fxCanvas.width, this.fxCanvas.height, false, dpr);
             }
           }
         } else if (this.mode === "cooling") {
-          this.smolder = Math.max(0, this.smolder - dt * 2.8);
-          if (this.smolder <= 0.001 && this.sparks.length === 0) {
+          this.smolder = Math.max(0, this.smolder - dt * 1.9);
+          if (this.smolder <= 0.001 && !this.hasActiveParticles()) {
             this.resetToIdle();
             return;
           }
         } else if (this.mode === "burning") {
           if (reduced) {
-            this.progress = Math.min(1, (now - this.phaseStart) / 300);
+            this.progress = Math.min(1, (now - this.phaseStart) / 360);
             if (this.enLayer) this.enLayer.style.opacity = String(1 - this.progress);
           } else {
             const raw = Math.min(1, (now - this.phaseStart) / BURN_DURATION_MS);
-            // Slight ease-in-out so ignition accelerates organically
-            this.progress = raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2;
-            if (this.sparkCanvas && this.progress < 0.96) {
-              const count = 2 + Math.floor(Math.random() * 3);
-              for (let k = 0; k < count; k++) {
-                this.spawnSpark(this.sparkCanvas.width, this.sparkCanvas.height, true);
-              }
+            // Steady, hypnotic paper combustion: subtle gentle catch, uniform realistic creep across the whole image
+            const smooth = raw * raw * (3.0 - 2.0 * raw);
+            this.progress = raw * 0.65 + smooth * 0.35;
+
+            if (this.fxCanvas && this.progress < 0.94 && Math.random() < 0.58) {
+              this.spawnParticles(this.fxCanvas.width, this.fxCanvas.height, true, dpr);
             }
           }
-          this.mediaEl.classList.toggle("ru-logo-visible", this.progress > 0.58);
+          this.mediaEl.classList.toggle("ru-logo-visible", this.progress > 0.54);
 
           if (this.progress >= 1) {
             this.mode = "burned";
@@ -544,25 +704,26 @@
           }
         } else if (this.mode === "healing") {
           if (reduced) {
-            this.progress = Math.max(0, 1 - (now - this.phaseStart) / 260);
+            this.progress = Math.max(0, 1 - (now - this.phaseStart) / 300);
             if (this.enLayer) this.enLayer.style.opacity = String(1 - this.progress);
           } else {
             const raw = Math.min(1, (now - this.phaseStart) / HEAL_DURATION_MS);
-            const eased = 1 - Math.pow(1 - raw, 3);
+            const eased = raw < 0.5
+              ? 2.0 * raw * raw
+              : 1.0 - Math.pow(-2.0 * raw + 2.0, 2.0) / 2.0;
             this.progress = Math.max(0, 1 - eased);
-            if (this.sparkCanvas && this.progress > 0.06 && Math.random() < 0.45) {
-              this.spawnSpark(this.sparkCanvas.width, this.sparkCanvas.height, true);
+            if (this.fxCanvas && this.progress > 0.08 && Math.random() < 0.22) {
+              this.spawnParticles(this.fxCanvas.width, this.fxCanvas.height, true, dpr);
             }
           }
-          this.mediaEl.classList.toggle("ru-logo-visible", this.progress > 0.52);
+          this.mediaEl.classList.toggle("ru-logo-visible", this.progress > 0.5);
 
-          if (this.progress <= 0.001 && this.sparks.length === 0) {
+          if (this.progress <= 0.001 && !this.hasActiveParticles()) {
             this.resetToIdle();
             return;
           }
         }
 
-        // Render frame
         if (!reduced) {
           if (this.useWebGL && this.glRenderer && (this.smolder > 0.001 || this.progress > 0.001)) {
             this.setDOMActiveVisuals(true);
@@ -571,11 +732,10 @@
             this.setDOMActiveVisuals(false);
             this.applyFallbackMask(this.progress, this.smolder);
           }
-          this.updateAndDrawSparks(dt);
+          this.updateAndDrawParticles(dt);
         }
 
-        // Stop RAF when fully settled in burned state and sparks finished
-        if (this.mode === "burned" && this.sparks.length === 0) {
+        if (this.mode === "burned" && !this.hasActiveParticles()) {
           if (this.glCanvas) this.glCanvas.style.opacity = "0";
           if (this.enLayer) {
             this.enLayer.style.visibility = "hidden";
@@ -596,10 +756,11 @@
       this.progress = 0;
       this.smolder = 0;
       this.sparks.length = 0;
+      this.ashFlakes.length = 0;
+      this.smokePuffs.length = 0;
       this.cardEl.dataset.burned = "false";
       this.mediaEl.classList.remove("is-smoldering", "is-burning", "is-burned", "ru-logo-visible");
       this.mediaEl.style.removeProperty("--burn-smolder");
-      this.mediaEl.style.removeProperty("--burn-radius");
       if (this.enLayer) {
         this.enLayer.style.visibility = "visible";
         this.enLayer.style.opacity = "1";
@@ -607,8 +768,8 @@
         this.enLayer.style.webkitMaskImage = "";
       }
       if (this.glCanvas) this.glCanvas.style.opacity = "0";
-      if (this.sparkCtx && this.sparkCanvas) {
-        this.sparkCtx.clearRect(0, 0, this.sparkCanvas.width, this.sparkCanvas.height);
+      if (this.fxCtx && this.fxCanvas) {
+        this.fxCtx.clearRect(0, 0, this.fxCanvas.width, this.fxCanvas.height);
       }
       if (this.rafId) {
         cancelAnimationFrame(this.rafId);
