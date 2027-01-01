@@ -1365,6 +1365,7 @@ a {
   top: 12px;
   left: 12px;
   right: 12px;
+  z-index: 6;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1408,18 +1409,87 @@ a {
   left: 14px;
   right: 14px;
   bottom: 12px;
+  z-index: 2;
   display: flex;
   align-items: flex-end;
   pointer-events: none;
 }
 
+.card-logo-wrap--ru {
+  justify-content: flex-end;
+}
+
 .card-game-logo {
-  max-height: 52px;
+  max-height: 54px;
   max-width: 72%;
   width: auto;
   object-fit: contain;
   object-position: left bottom;
-  filter: drop-shadow(0 6px 16px rgb(0 0 0 / 0.8));
+  filter: drop-shadow(0 6px 16px rgb(0 0 0 / 0.85));
+}
+
+.card-game-logo--ru {
+  object-position: right bottom;
+  max-height: 58px;
+  max-width: 76%;
+  opacity: 0.92;
+  transform: translateY(4px) scale(0.96);
+  transition: transform 0.55s var(--ease-out-expo), opacity 0.45s ease;
+}
+
+.card-media.ru-logo-visible .card-game-logo--ru {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* Dual-Layer Burn Reveal Stack */
+.burn-en-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: #0d1019;
+  transition: opacity 0.25s ease;
+}
+
+.burn-webgl-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.burn-spark-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* Subtle fallback smoldering ember glow under bottom-left EN logo (used when WebGL unavailable / file://) */
+.card-media[data-has-burn="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: var(--burn-smolder, 0);
+  background: radial-gradient(
+    circle at 12% 88%,
+    rgb(255 180 60 / 0.55) 0%,
+    rgb(255 72 15 / 0.32) 18%,
+    transparent 44%
+  );
+  mix-blend-mode: screen;
+}
+
+/* Pause cover hover zoom during WebGL burn so snapshot aligns pixel-perfectly */
+.card-media[data-has-burn="true"]:is(.is-smoldering, .is-burning, .is-burned) .card-cover--en {
+  transform: none;
 }
 
 .card-body {

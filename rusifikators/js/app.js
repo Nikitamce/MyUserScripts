@@ -578,12 +578,30 @@
           })
           .join("");
 
-        return `
-          <article
-            class="game-card"
-            style="--card-accent: ${esc(item.accent)}; --cover-pos: ${esc(item.coverPosition || "50% 30%")}; view-transition-name: card-${esc(item.id)}"
-          >
-            <div class="card-media" data-open-game="${esc(item.id)}">
+        const hasBurn = Boolean(item.ruCover && item.ruLogo && item.logo);
+        const mediaInner = hasBurn
+          ? `
+              <!-- RU layer underneath (revealed as EN layer burns away) -->
+              <img class="card-cover card-cover--ru" src="${esc(item.ruCover)}" alt="Русифицированный постер ${esc(item.title)}" style="object-position: ${esc(item.ruCoverPosition || item.coverPosition || "50% 30%")}" loading="lazy">
+              <div class="card-media-scrim" aria-hidden="true"></div>
+              <div class="card-logo-wrap card-logo-wrap--ru">
+                <img class="card-game-logo card-game-logo--ru" src="${esc(item.ruLogo)}" alt="" loading="lazy">
+              </div>
+
+              <!-- EN layer on top (ignites from bottom-left after 3s hover) -->
+              <div class="burn-en-layer">
+                <img class="card-cover card-cover--en" src="${esc(item.cardCover || item.cover)}" alt="Обложка ${esc(item.title)}" loading="lazy">
+                <div class="card-media-scrim" aria-hidden="true"></div>
+                <div class="card-logo-wrap card-logo-wrap--en">
+                  <img class="card-game-logo card-game-logo--en" src="${esc(item.logo)}" alt="" loading="lazy">
+                </div>
+              </div>
+
+              <div class="card-badges-top">
+                <span class="badge badge--category">${esc(item.categoryLabel)}</span>
+                <span class="badge ${item.status === "beta" ? "badge--beta" : "badge--version"}">${esc(item.version)}</span>
+              </div>`
+          : `
               <img class="card-cover" src="${esc(item.cardCover || item.cover)}" alt="Обложка ${esc(item.title)}" loading="lazy">
               <div class="card-media-scrim" aria-hidden="true"></div>
               <div class="card-badges-top">
@@ -594,7 +612,17 @@
                 item.logo
                   ? `<div class="card-logo-wrap"><img class="card-game-logo" src="${esc(item.logo)}" alt="" loading="lazy"></div>`
                   : ""
-              }
+              }`;
+
+        return `
+          <article
+            class="game-card"
+            data-game-id="${esc(item.id)}"
+            data-burned="false"
+            style="--card-accent: ${esc(item.accent)}; --cover-pos: ${esc(item.coverPosition || "50% 30%")}; view-transition-name: card-${esc(item.id)}"
+          >
+            <div class="card-media" data-open-game="${esc(item.id)}" data-has-burn="${hasBurn}">
+              ${mediaInner}
             </div>
 
             <div class="card-body">
@@ -622,6 +650,8 @@
           </article>`;
       })
       .join("");
+
+    window.initBurnRevealCards?.(catalogGridEl);
   }
 
   function updateCatalog(animate = true) {
@@ -977,9 +1007,14 @@
     safeReplaceHash(`#game/${activeGameId}/${platformId}`);
   }
 
-  function openGameDialog(gameId, preferredPlatformId = null) {
+  function openGameDialog(gameId, preferredPlatformId = null, preferRuVisuals = false) {
     const item = DATA.items.find((i) => i.id === gameId);
     if (!item || !dialog || !dialogContent) return;
+
+    const useRu = Boolean(preferRuVisuals && item.ruCover);
+    const heroImgSrc = useRu ? item.ruCover : item.cover;
+    const heroPos = useRu ? (item.ruCoverPosition || item.coverPosition || "50% 25%") : (item.coverPosition || "50% 25%");
+    const heroLogoSrc = useRu && item.ruLogo ? item.ruLogo : item.logo;
 
     const matchingSelected =
       state.platforms.size > 0
@@ -1022,8 +1057,8 @@
       .join("");
 
     dialogContent.innerHTML = `
-      <div class="dialog-hero" style="--cover-pos: ${esc(item.coverPosition || "50% 25%")}">
-        <img class="dialog-hero-img" src="${esc(item.cover)}" alt="">
+      <div class="dialog-hero" style="--cover-pos: ${esc(heroPos)}">
+        <img class="dialog-hero-img" src="${esc(heroImgSrc)}" alt="">
         <div class="dialog-hero-scrim" aria-hidden="true"></div>
 
         <div class="dialog-top-bar">
@@ -1039,7 +1074,7 @@
           </div>
         </div>
 
-        ${item.logo ? `<img class="dialog-logo" src="${esc(item.logo)}" alt="">` : ""}
+        ${heroLogoSrc ? `<img class="dialog-logo" src="${esc(heroLogoSrc)}" alt="">` : ""}
         <h1 class="dialog-title" id="dialog-title">${esc(item.title)}</h1>
         <p class="dialog-subtitle">${esc(item.subtitle)}</p>
       </div>
@@ -1149,7 +1184,9 @@
     const trigger = e.target.closest("[data-open-game]");
     if (!trigger) return;
     e.preventDefault();
-    openGameDialog(trigger.dataset.openGame, trigger.dataset.openPlatform || null);
+    const cardEl = trigger.closest(".game-card");
+    const isBurned = cardEl?.dataset.burned === "true";
+    openGameDialog(trigger.dataset.openGame, trigger.dataset.openPlatform || null, isBurned);
   });
 
   /* ========================================================================
