@@ -4,7 +4,7 @@
 </style>
 <style>
 body.empty{background:radial-gradient(ellipse at 50% 40%,#36261e 0%,#141317 43%,#090a0d 80%)}
-.empty nav,.empty #sound,.empty #save,.edit #intro,.busy #intro,body:not(.empty) #intro{display:none}
+.empty nav,.empty #sound,.empty #save,.empty #gif,.empty #plateBtn,.edit #intro,.busy #intro,body:not(.empty) #intro{display:none}
 .empty header{top:55%;left:50%;transform:translateX(-50%);padding:6px}
 .empty #upload{height:44px;padding:0 24px;font-size:15px}
 #intro{position:absolute;top:43%;width:100%;text-align:center;transform:translateY(-65%);pointer-events:none;color:#d4c7bd}
@@ -28,12 +28,12 @@ header button,#tools button{padding:0 14px}
 </style>
 <input hidden id="file" type="file" accept="image/*">
 <canvas id="paint" hidden></canvas><div id="ring" hidden></div>
-<header><button id="upload" class="gold" title="Открыть файл или перетащить фото сюда">＋ Загрузить фото</button><button id="edit" hidden>Выделение</button><select id="sound" aria-label="Звук щелчка" title="Выберите звук для просмотра и MP4"><option>Без звука</option><option>Гром</option><option>Кристалл</option></select><button id="save" title="Весь ролик · 9 секунд · 30 кадров/с · скорость 1×">↓ Сохранить MP4</button></header>
+<header><button id="upload" class="gold" title="Открыть файл или перетащить фото сюда">＋ Загрузить фото</button><input type="file" id="plateFile" accept="image/*" hidden><button id="plateBtn" title="Второе фото с той же точки без человека">＋ Фон</button><button id="clearPlate" hidden title="Вернуть автоматическое восстановление">Убрать фон</button><button id="edit" hidden>Выделение</button><select id="sound" aria-label="Звук щелчка" title="Выберите звук для просмотра и MP4"><option>Без звука</option><option>Гром</option><option>Кристалл</option></select><button id="save" title="Весь ролик · 9 секунд · 30 кадров/с · скорость 1×">↓ MP4</button><button id="gif" title="Сохранить GIF · 9 секунд · 15 кадров/с · без звука">↓ GIF</button></header>
 <div id="tools" hidden><button id="add" class="sel">＋ Кисть</button><button id="erase">− Стереть</button><input id="brush" type="range" min="3" max="170" value="44" title="Размер кисти"><button id="undo" title="Отменить штрих">↶</button><button id="cancel">Отмена</button><button class="gold" id="apply">Запустить</button></div>
 <div id="msg" hidden></div>
 <style>
 header{flex-wrap:wrap;max-width:calc(100vw - 24px);justify-content:center}
-#save{background:#eee;color:#19181a}select{font:600 13px 'Segoe UI';border:0;border-radius:20px;padding:8px 10px;color:#ffe1b9;background:#303035;cursor:pointer}
+#save,#gif{background:#eee;color:#19181a}select{font:600 13px 'Segoe UI';border:0;border-radius:20px;padding:8px 10px;color:#ffe1b9;background:#303035;cursor:pointer}
 #exporting{position:fixed;inset:0;background:#0a0a0def;display:grid;place-items:center}
 #exporting>div{width:min(360px,90vw);padding:26px;border-radius:18px;border:1px solid #ffffff24;background:#18191c}
 progress{width:100%;margin:16px 0;accent-color:#e8bc89}
@@ -99,7 +99,7 @@ async function detect(photo){
 }
 function ctx(w,h){let a=document.createElement('canvas');a.width=w;a.height=h;return a.getContext('2d',{willReadFrequently:true})}
 function note(text='',ms=0){clearTimeout(noteTimer);$('msg').hidden=!text;$('msg').textContent=text;if(ms)noteTimer=setTimeout(()=>note(),ms)}
-function lock(v){busy=v;document.body.classList.toggle('busy',v);for(let id of ['upload','edit'])$(id).disabled=v}
+function lock(v){busy=v;document.body.classList.toggle('busy',v);for(let id of ['upload','edit','plateBtn','clearPlate','gif','save','sound'])$(id).disabled=v}
 const tick=()=>new Promise(r=>setTimeout(r,45))
 async function loadPhoto(f){
  if(!f||busy||pending)return
@@ -122,20 +122,41 @@ async function loadPhoto(f){
  finally{URL.revokeObjectURL(url);lock(false)}
 }
 async function show(obj){
- lock(true);note('Восстанавливаю фон…');await tick()
- try{dispose();start(obj.photo,obj.mask);current=obj;$('edit').hidden=false;document.body.classList.remove('empty');note()}
+ lock(true);note(obj.plate?'Совмещаю фотографии…':'Восстанавливаю фон…');await tick()
+ try{dispose();start(obj.photo,obj.mask,obj.plate);current=obj;
+ $('plateBtn').textContent=obj.plate?'Сменить фон':'＋ Фон'
+ $('clearPlate').hidden=!obj.plate
+ $('edit').hidden=false;document.body.classList.remove('empty');note()}
  finally{lock(false)}
 }
 $('upload').onclick=()=>$('file').click()
 $('file').onchange=e=>{loadPhoto(e.target.files[0]);e.target.value=''}
 
+$('plateBtn').onclick=()=>{if(current&&!busy&&!pending)$('plateFile').click()}
+$('clearPlate').onclick=()=>{if(current&&!busy&&!pending)show({...current,plate:null})}
+$('plateFile').onchange=async e=>{
+ const file=e.target.files[0];e.target.value=''
+ if(!file||busy||pending||!current)return
+ const url=URL.createObjectURL(file)
+ pause();lock(true);note('Открываю фон…')
+ try{
+  const image=new Image();image.src=url;await image.decode()
+  const {width:w,height:h}=current.photo
+  if(Math.abs(image.width*h/(image.height*w)-1)>.02)
+   return note('Нужен снимок с такими же пропорциями, как у основного фото.',4000)
+  const plate=ctx(w,h)
+  plate.imageSmoothingQuality='high';plate.drawImage(image,0,0,w,h)
+  await show({...current,plate:plate.canvas})
+ }catch(e){console.error(e);note('Не удалось открыть второе фото.',3500)}
+ finally{URL.revokeObjectURL(url);lock(false)}
+}
 ondragover=e=>e.preventDefault()
 ondrop=e=>{e.preventDefault();loadPhoto(e.dataTransfer.files[0])}
 onpaste=e=>loadPhoto(e.clipboardData.files[0])
 const paint=$('paint'),ring=$('ring')
 function editor(obj){
  pause();note();historyList=[];let {width:w,height:h}=obj.photo,m=ctx(w,h);m.drawImage(obj.mask.canvas,0,0)
- pending={photo:obj.photo,mask:m};document.body.classList.add('edit')
+ pending={...obj,mask:m};document.body.classList.add('edit')
  paint.hidden=$('tools').hidden=false;select(true);preview()
 }
 $('edit').onclick=()=>editor(current)
@@ -242,14 +263,120 @@ function restore(src,alpha,w,h){
 
 const c=$('screen'),g=c.getContext('webgl2',{alpha:false,antialias:false})
 if(!g)$('err').textContent='Включите поддержку WebGL 2 в браузере.'
-function start(im,custom){
+// A shared palette keeps static backgrounds stable between GIF frames.
+function gifPalette(samples){
+ const counts=new Uint32Array(32768)
+ for(const pixels of samples){
+  for(let i=0;i<pixels.length;i+=12)
+   counts[(pixels[i]>>3)*1024+(pixels[i+1]>>3)*32+(pixels[i+2]>>3)]++
+ }
+ function bucket(colors){
+  let low=[255,255,255],high=[0,0,0],weight=0
+  for(let c of colors){
+   weight+=c[3]
+   for(let j=0;j<3;j++){low[j]=Math.min(low[j],c[j]);high[j]=Math.max(high[j],c[j])}
+  }
+  let range=high.map((x,j)=>(x-low[j])*[1,1.15,.88][j]),width=Math.max(...range)
+  return {colors,weight,channel:range.indexOf(width),score:width*Math.sqrt(weight)}
+ }
+ let colors=[]
+ counts.forEach((v,i)=>{if(v)colors.push([(i>>10)*8+4,((i>>5)&31)*8+4,(i&31)*8+4,Math.sqrt(v)])})
+ let bins=[bucket(colors)]
+ while(bins.length<239){
+  bins.sort((a,b)=>b.score-a.score)
+  if(!bins[0].score)break
+  let {colors,channel,weight}=bins.shift()
+  colors.sort((a,b)=>a[channel]-b[channel])
+  let k=0,sum=0
+  while(k<colors.length-1&&sum<weight/2)sum+=colors[k++][3]
+  bins.push(bucket(colors.slice(0,k)),bucket(colors.slice(k)))
+ }
+ let palette=new Uint8Array(768)
+ bins.forEach(({colors,weight},i)=>{
+  for(let j=0;j<3;j++)palette[3*i+j]=Math.round(colors.reduce((s,c)=>s+c[j]*c[3],0)/weight)
+ })
+ for(let i=0;i<16;i++)palette.fill(i*17,(239+i)*3,(240+i)*3)
+ let lookup=new Uint8Array(32768)
+ for(let i=0;i<lookup.length;i++){
+  const r=(i>>10)*8+4,g=((i>>5)&31)*8+4,b=(i&31)*8+4
+  let best=Infinity
+  for(let k=0;k<255;k++){
+   let d=2*(r-palette[k*3])**2+3*(g-palette[k*3+1])**2+2*(b-palette[k*3+2])**2
+   if(d<best){best=d;lookup[i]=k}
+  }
+ }
+ return {palette,lookup}
+}
+function gifWriter(width,height,samples){
+ const {palette,lookup}=gifPalette(samples)
+ const le=n=>[n&255,n>>8],bytes=(...v)=>new Uint8Array(v)
+ const parts=['GIF89a',bytes(...le(width),...le(height),247,0,0),palette,bytes(33,255,11),'NETSCAPE2.0',bytes(3,1,0,0,0)]
+ const prev=new Uint8Array(width*height).fill(255),delta=new Uint8Array(prev.length)
+ const pattern=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5]
+ const clamp=x=>Math.max(0,Math.min(255,x))>>3
+ const table=new Int16Array(4096*256),packed=new Uint8Array(prev.length*2+32)
+ function append(pixels,delay){
+  let left=width,right=-1,top=height,bottom=-1
+  for(let y=0,i=0;y<height;y++)for(let x=0;x<width;x++,i++){
+   const j=i*4,d=(pattern[(y%4)*4+x%4]-7.5)*.8
+   const color=lookup[clamp(pixels[j]+d)*1024+clamp(pixels[j+1]+d)*32+clamp(pixels[j+2]+d)]
+   if(prev[i]===color){delta[i]=255;continue}
+   prev[i]=delta[i]=color
+   left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=y
+  }
+  if(right<0)left=right=top=bottom=0
+  parts.push(bytes(33,249,4,5,...le(delay),255,0,44,...le(left),...le(top),...le(right-left+1),...le(bottom-top+1),0,8))
+  // GIF LZW, little-endian bit packing. Code 255 is transparent.
+  let bits=9,next=258,buffer=0,used=0,n=0,prefix=-1
+  function write(code){
+   buffer|=code<<used;used+=bits
+   while(used>=8){packed[n++]=buffer&255;buffer>>>=8;used-=8}
+  }
+  table.fill(0);write(256)
+  for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
+   let value=delta[y*width+x]
+   if(prefix<0){prefix=value;continue}
+   let key=prefix*256+value
+   if(table[key]){prefix=table[key];continue}
+   write(prefix)
+   if(next===1<<bits&&bits<12)bits++
+   if(next<4096)table[key]=next++
+   else{write(256);bits=9;next=258;table.fill(0)}
+   prefix=value
+  }
+  write(prefix)
+  if(next===1<<bits&&bits<12)bits++
+  write(257);if(used)packed[n++]=buffer&255
+  const blocks=new Uint8Array(n+Math.ceil(n/255)+1)
+  for(let i=0,j=0;i<n;i+=255){
+   let size=Math.min(255,n-i);blocks[j++]=size;blocks.set(packed.subarray(i,i+size),j);j+=size
+  }
+  parts.push(blocks)
+ }
+ return {append,finish:()=>new Blob([...parts,bytes(59)],{type:'image/gif'})}
+}
+function downloadExport(blob,ext){
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(blob);a.download='Ash-'+Date.now()+'.'+ext
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),120000)
+}
+
+function start(im,custom,plate){
 let textures=[],raf,box,clean,seed=71,rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 if(!g)throw Error('Для эффекта нужен WebGL 2. Включите аппаратное ускорение браузера.')
 const W=im.width,H=im.height,make=()=>{let a=document.createElement('canvas');a.width=W;a.height=H;return a.getContext('2d',{willReadFrequently:true})}
 let m=make()
 m.drawImage(custom.canvas,0,0)
 let mask=m.getImageData(0,0,W,H),data=mask.data
-box=restore(im,data,W,H);clean=box.out
+if(plate){
+ clean={canvas:plate}
+ box={top:H,bottom:0,left:W,right:0,total:0}
+ for(let i=0;i<W*H;i++)if(data[i*4+3]>120){
+  let x=i%W,y=Math.floor(i/W)
+  box.top=Math.min(box.top,y);box.bottom=Math.max(box.bottom,y)
+  box.left=Math.min(box.left,x);box.right=Math.max(box.right,x);box.total++
+ }
+}else{box=restore(im,data,W,H);clean=box.out}
 let noise=Float32Array.from({length:65536},()=>rand()-.5)
 function n(x,y,s){
  x/=s;y/=s;let i=(Math.floor(x)&255)+((Math.floor(y)&255)<<8)
@@ -310,6 +437,8 @@ void main(){
  float l=dot(src,vec3(.25,.65,.1));
  vec3 crust=vec3(.98,.91,.84)*(.045+l*.42+.33*pow(m.b,2.4));
  vec3 body=mix(src,crust,worn*m.r);
+ // Outside the selection, ease into the clean plate to avoid a noisy wipe.
+ if(${!!plate})cut=mix(smoothstep(-.30,.38,age),cut,smoothstep(.02,.5,m.r));
  vec3 col=mix(body,bg,cut);
  if(any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.))))col=vec3(.038,.041,.052);
  float dt=t-1.04;
@@ -425,7 +554,43 @@ $('sound').onchange=()=>{
  enableAudio()
  if($('sound').selectedIndex){t=0;run(true)}else silence()
 }
+$('gif').onclick=async()=>{
+ if(busy||pending||exporting)return
+ const old=t,frames=135
+ run(false);lock(true);exporting=true;cancelled=false
+ $('exporting').hidden=false;$('progress').max=frames;$('progress').value=0
+ $('percent').textContent='Подбираю цвета GIF…'
+ try{
+  await tick()
+  const k=640/Math.max(W,H),w=Math.max(1,Math.round(W*k)),h=Math.max(1,Math.round(H*k))
+  c.width=w;c.height=h;g.viewport(0,0,w,h)
+  const copy=ctx(w,h)
+  function render(time){
+   t=time;draw();copy.drawImage(c,0,0)
+   return copy.getImageData(0,0,w,h).data
+  }
+  const samples=[]
+  for(const time of [0,1.067,1.2,2.4,3.8,5.1,8.9]){
+   if(cancelled)return
+   samples.push(render(time));await new Promise(r=>setTimeout(r,5))
+  }
+  const gif=gifWriter(w,h,samples)
+  for(let i=0;i<frames;i++){
+   if(cancelled)return
+   gif.append(render(i/15),Math.round((i+1)*100/15)-Math.round(i*100/15))
+   $('progress').value=i+1;$('percent').textContent='GIF · '+w+' × '+h+' · '+Math.floor((i+1)*100/frames)+' %'
+   if(i%2===0)await new Promise(r=>setTimeout(r,5))
+  }
+  if(cancelled)return
+  downloadExport(gif.finish(),'gif')
+  note('GIF готов · '+w+' × '+h+' · 15 кадров/с',2700)
+ }catch(e){console.error(e);note('Не удалось сохранить GIF.',4500)}
+ finally{
+  exporting=false;lock(false);$('exporting').hidden=true;t=old;resize();ui()
+ }
+}
 $('save').onclick=async()=>{
+ $('progress').max=270
  if(busy||pending||exporting)return
  if(!window.VideoEncoder||!window.VideoFrame)return note('Для MP4 откройте файл в современном Edge или Chrome с поддержкой H.264.',5500)
  let old=t,enc,fail,track=sounds[$('sound').selectedIndex]
@@ -457,8 +622,7 @@ $('save').onclick=async()=>{
   await enc.flush();if(fail)throw fail;if(cancelled)return
   if(track)addSound(mux,track)
   mux.finalize()
-  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([target.buffer],{type:'video/mp4'}));a.download='Ash-'+Date.now()+'.mp4'
-  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),120000)
+  downloadExport(new Blob([target.buffer],{type:'video/mp4'}),'mp4')
   note('MP4 готов · '+width+' × '+height+' · 30 кадров/с',2700)
  }catch(e){console.error(e);note('Не удалось создать MP4. Проверьте поддержку кодирования H.264 в Edge или Chrome.',6000)}
  finally{
