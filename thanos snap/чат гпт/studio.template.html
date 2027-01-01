@@ -1,0 +1,678 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Пепел · Исчезновение</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090a0d;color:#fff;font:14px 'Segoe UI',sans-serif;overflow:hidden}canvas{display:block;width:100vw;height:100dvh;cursor:pointer}nav{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);width:min(510px,94vw);display:flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid #ffffff27;background:#111216bb;backdrop-filter:blur(20px);border-radius:36px;transition:opacity .4s;box-shadow:0 6px 30px #0005}body.hide nav:not(:hover){opacity:0}button{background:none;color:inherit;border:0;cursor:pointer;min-width:32px;height:34px;border-radius:20px;display:grid;place-items:center;font:600 13px 'Segoe UI'}button:hover{background:#ffffff20}svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}input{flex:1;min-width:36px;height:3px;appearance:none;background:linear-gradient(to right,#ecc79a var(--p),#ffffff36 var(--p));cursor:pointer}input::-webkit-slider-thumb{appearance:none;width:11px;height:11px;border-radius:50%;background:#ffe0b6}output{font-size:12px;font-variant-numeric:tabular-nums;color:#e3ddd7}#err{position:absolute;top:45%;width:100%;text-align:center}@media(max-width:480px){nav{gap:3px;padding:6px}output{display:none}}
+</style>
+<style>
+body.empty{background:radial-gradient(ellipse at 50% 40%,#36261e 0%,#141317 43%,#090a0d 80%)}
+.empty nav,.empty #sound,.empty #save,.edit #intro,.busy #intro,body:not(.empty) #intro{display:none}
+.empty header{top:55%;left:50%;transform:translateX(-50%);padding:6px}
+.empty #upload{height:44px;padding:0 24px;font-size:15px}
+#intro{position:absolute;top:43%;width:100%;text-align:center;transform:translateY(-65%);pointer-events:none;color:#d4c7bd}
+#intro b{display:block;color:#ffdfbd;font:300 clamp(30px,7vw,72px) Georgia;letter-spacing:.13em;margin-bottom:12px}
+</style><body class="empty"><div id="intro"><b>ASH STUDIO</b>Перетащите фото сюда или вставьте из буфера</div><canvas id="screen"></canvas><div id="err"></div>
+<nav><button id="play" title="Пуск / пауза (пробел)"></button><button id="again" title="С начала (R)"><svg viewBox="0 0 24 24"><path d="M4 10a8.3 8.3 0 1 1 1 7M4 4v6h6"/></svg></button><input id="seek" aria-label="Время" type="range" min="0" max="9" value="0" step=".001"><output id="time"></output><button id="speed" title="Скорость">1×</button><button id="full" title="На весь экран (F)"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></nav>
+<style>
+header,#tools,#msg{position:fixed;left:50%;transform:translateX(-50%);border:1px solid #ffffff27;background:#101115dc;backdrop-filter:blur(16px);border-radius:24px;padding:5px;display:flex;gap:4px;align-items:center;white-space:nowrap;box-shadow:0 6px 24px #0004}
+header{top:15px;left:16px;transform:none;transition:opacity .4s}
+.hide header:not(:hover){opacity:0}
+header button,#tools button{padding:0 14px}
+.gold,#tools .sel{background:#efd2ac;color:#211912}
+.gold:hover,#tools .sel:hover{background:#ffe5c4}
+[hidden],body.edit nav,body.edit header,body.busy nav{display:none!important}
+#msg{top:45%;padding:14px 22px;white-space:normal;width:max-content;max-width:90vw;text-align:center;pointer-events:none}
+#tools{bottom:12px;width:max-content;max-width:96vw;flex-wrap:wrap;justify-content:center}
+#tools input{width:85px;flex:none;accent-color:#efd2ac;background:#aaa}
+#paint{position:fixed;inset:0;touch-action:none;cursor:crosshair}
+#ring{position:fixed;border-radius:50%;border:1px solid white;box-shadow:0 0 2px black;pointer-events:none;transform:translate(-50%,-50%)}
+@media(max-width:600px){header{top:6px;left:6px}header button,#tools button{padding:0 10px}}
+</style>
+<input hidden id="file" type="file" accept="image/*">
+<canvas id="paint" hidden></canvas><div id="ring" hidden></div>
+<header><button id="upload" class="gold" title="Открыть файл или перетащить фото сюда">＋ Загрузить фото</button><button id="edit" hidden>Выделение</button><select id="sound" aria-label="Звук щелчка" title="Выберите звук для просмотра и MP4"><option>Без звука</option><option>Гром</option><option>Кристалл</option></select><button id="save" title="Весь ролик · 9 секунд · 30 кадров/с · скорость 1×">↓ Сохранить MP4</button></header>
+<div id="tools" hidden><button id="add" class="sel">＋ Кисть</button><button id="erase">− Стереть</button><input id="brush" type="range" min="3" max="170" value="44" title="Размер кисти"><button id="undo" title="Отменить штрих">↶</button><button id="cancel">Отмена</button><button class="gold" id="apply">Запустить</button></div>
+<div id="msg" hidden></div>
+<style>
+header{flex-wrap:wrap;max-width:calc(100vw - 24px);justify-content:center}
+#save{background:#eee;color:#19181a}select{font:600 13px 'Segoe UI';border:0;border-radius:20px;padding:8px 10px;color:#ffe1b9;background:#303035;cursor:pointer}
+#exporting{position:fixed;inset:0;background:#0a0a0def;display:grid;place-items:center}
+#exporting>div{width:min(360px,90vw);padding:26px;border-radius:18px;border:1px solid #ffffff24;background:#18191c}
+progress{width:100%;margin:16px 0;accent-color:#e8bc89}
+#stop{padding:0 12px;background:#33343a}
+#exporting[hidden]{display:none}
+</style>
+<div id="exporting" hidden><div><strong id="percent"></strong><progress id="progress" max="270"></progress><button id="stop">Отменить</button></div></div>
+<script>@@MUX@@</script>
+<script>
+const sounds=[null,{wav:'@@Thunderwav@@',aac:'@@Thunderaac@@',delay:.9},{wav:'@@Crystalwav@@',aac:'@@Crystalaac@@',delay:.966}]
+let audioCtx,source,exporting=false,cancelled=false
+function silence(){if(source){source.stop();source.disconnect();source=null}}
+function enableAudio(){
+ if(!$('sound').selectedIndex)return
+ audioCtx??=new AudioContext()
+ if(audioCtx.state!=='running')audioCtx.resume()
+}
+function soundAt(t,rate){
+ silence()
+ const s=sounds[$('sound').selectedIndex]
+ if(!s||!audioCtx||t>=s.delay+6.8)return
+ if(!s.buffer){
+  let pcm=new Int16Array(bytes(s.wav).buffer,44),buf=audioCtx.createBuffer(2,pcm.length/2,48000)
+  for(let k=0;k<2;k++){let ch=buf.getChannelData(k);for(let i=0;i<ch.length;i++)ch[i]=pcm[2*i+k]/32768}
+  s.buffer=buf
+ }
+ source=audioCtx.createBufferSource();source.buffer=s.buffer;source.playbackRate.value=rate;source.connect(audioCtx.destination)
+ source.start(audioCtx.currentTime+Math.max(0,s.delay-t)/rate,Math.max(0,t-s.delay))
+}
+function addSound(mux,s){
+ let raw=bytes(s.aac),frame=0
+ for(let i=0;i+7<=raw.length;){
+  const n=((raw[i+3]&3)<<11)+(raw[i+4]<<3)+(raw[i+5]>>5)
+  if(n<7||i+n>raw.length)throw Error('AAC')
+  let j=i;i+=n
+  if(j===0)continue
+  let ts=Math.round(frame*1024000000/48000)
+  if(ts>=9000000)break
+  let end=Math.min(9000000,Math.round((frame+1)*1024000000/48000))
+  mux.addAudioChunkRaw(raw.subarray(j+7,i),'key',ts,end-ts,frame?undefined:{decoderConfig:{codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:2,description:new Uint8Array([17,144])}})
+  frame++
+ }
+}
+document.getElementById('stop').onclick=()=>cancelled=true
+</script>
+
+<script>const $=s=>document.getElementById(s);
+const bytes=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0))
+const blob=(s,type='text/javascript')=>URL.createObjectURL(new Blob([bytes(s)],{type}))
+let net,dispose=()=>{},pause=()=>{},current,pending,busy=false,historyList=[],mode=true,noteTimer
+async function detect(photo){
+ if(!net){
+  const {ImageSegmenter}=await import(blob('BUNDLE64'))
+  net=await ImageSegmenter.createFromOptions({wasmLoaderPath:blob('LOADER64'),wasmBinaryPath:blob('WASM64','application/wasm')},{baseOptions:{modelAssetBuffer:bytes('MODEL64'),delegate:'CPU'},runningMode:'IMAGE',outputConfidenceMasks:true,outputCategoryMask:false})
+ }
+ const w=photo.width,h=photo.height,m=ctx(w,h)
+ net.segment(photo,res=>{
+  const a=res.confidenceMasks[0],arr=a.getAsFloat32Array(),tmp=ctx(a.width,a.height),img=tmp.createImageData(a.width,a.height)
+  for(let i=0;i<arr.length;i++)img.data[4*i+3]=255*Math.min(1,Math.max(0,(.86-arr[i])/.57))
+  tmp.putImageData(img,0,0);m.drawImage(tmp.canvas,0,0,w,h)
+ })
+ return m
+}
+function ctx(w,h){let a=document.createElement('canvas');a.width=w;a.height=h;return a.getContext('2d',{willReadFrequently:true})}
+function note(text='',ms=0){clearTimeout(noteTimer);$('msg').hidden=!text;$('msg').textContent=text;if(ms)noteTimer=setTimeout(()=>note(),ms)}
+function lock(v){busy=v;document.body.classList.toggle('busy',v);for(let id of ['upload','edit'])$(id).disabled=v}
+const tick=()=>new Promise(r=>setTimeout(r,45))
+async function loadPhoto(f){
+ if(!f||busy||pending)return
+ enableAudio();pause();lock(true);note('Открываю фото…')
+ let url=URL.createObjectURL(f)
+ try{
+  let image=new Image();image.src=url;await image.decode()
+  let k=Math.min(1536/Math.max(image.width,image.height),Math.sqrt(1500000/(image.width*image.height)))
+  let w=Math.max(1,Math.round(image.width*k)),h=Math.max(1,Math.round(image.height*k)),p=ctx(w,h)
+  p.fillStyle='#141416';p.fillRect(0,0,w,h);p.drawImage(image,0,0,w,h)
+  note('Ищу людей на фото…');await tick()
+  let mask,failed=false
+  try{mask=await detect(p.canvas)}catch(e){console.error(e);failed=true;mask=ctx(w,h)}
+  let obj={photo:p.canvas,mask}
+  let count=mask.getImageData(0,0,w,h).data.reduce((s,v,i)=>s+((i%4===3&&v>120)?1:0),0)
+  if(count<w*h*.001||count>w*h*.985){
+   editor(obj);note(failed?'Не удалось запустить модель. Закрасьте человека кистью.':'Не удалось уверенно выделить человека. Поправьте выделение кистью.',3800)
+  }else await show(obj)
+ }catch(e){console.error(e);note('Не удалось открыть снимок. Попробуйте JPG, PNG или WebP.',4200)}
+ finally{URL.revokeObjectURL(url);lock(false)}
+}
+async function show(obj){
+ lock(true);note('Восстанавливаю фон…');await tick()
+ try{dispose();start(obj.photo,obj.mask);current=obj;$('edit').hidden=false;document.body.classList.remove('empty');note()}
+ finally{lock(false)}
+}
+$('upload').onclick=()=>$('file').click()
+$('file').onchange=e=>{loadPhoto(e.target.files[0]);e.target.value=''}
+
+ondragover=e=>e.preventDefault()
+ondrop=e=>{e.preventDefault();loadPhoto(e.dataTransfer.files[0])}
+onpaste=e=>loadPhoto(e.clipboardData.files[0])
+const paint=$('paint'),ring=$('ring')
+function editor(obj){
+ pause();note();historyList=[];let {width:w,height:h}=obj.photo,m=ctx(w,h);m.drawImage(obj.mask.canvas,0,0)
+ pending={photo:obj.photo,mask:m};document.body.classList.add('edit')
+ paint.hidden=$('tools').hidden=false;select(true);preview()
+}
+$('edit').onclick=()=>editor(current)
+let scale,x0,y0,prev
+function preview(){
+ if(!pending)return
+ let {photo,mask}=pending,w=photo.width,h=photo.height
+ paint.width=innerWidth;paint.height=innerHeight
+ scale=Math.min(innerWidth/w,(innerHeight-$('tools').offsetHeight-24)/h)
+ x0=(innerWidth-scale*w)/2;y0=(innerHeight-$('tools').offsetHeight-24-scale*h)/2
+ let p=paint.getContext('2d');p.fillStyle='#0b0c0f';p.fillRect(0,0,innerWidth,innerHeight)
+ p.setTransform(scale,0,0,scale,x0,y0);p.drawImage(photo,0,0)
+ mask.globalCompositeOperation='source-in';mask.fillStyle='#ff9845';mask.fillRect(0,0,w,h)
+ p.globalAlpha=.54;p.drawImage(mask.canvas,0,0)
+}
+addEventListener('resize',preview)
+function select(add){mode=add;$('add').classList.toggle('sel',add);$('erase').classList.toggle('sel',!add)}
+$('add').onclick=()=>select(true);$('erase').onclick=()=>select(false)
+paint.onpointerdown=e=>{
+ paint.setPointerCapture(e.pointerId);let m=pending.mask
+ if(historyList.length>=10)historyList.shift()
+ historyList.push(m.getImageData(0,0,m.canvas.width,m.canvas.height));prev=null;stroke(e)
+}
+function stroke(e){
+ let d=+$('brush').value,x=(e.clientX-x0)/scale,y=(e.clientY-y0)/scale
+ ring.hidden=false;Object.assign(ring.style,{width:d+'px',height:d+'px',left:e.clientX+'px',top:e.clientY+'px'})
+ if(!paint.hasPointerCapture(e.pointerId))return
+ let m=pending.mask;m.globalCompositeOperation=mode?'source-over':'destination-out';m.strokeStyle='#ff9845';m.lineWidth=d/scale;m.lineCap='round'
+ m.beginPath();m.moveTo(...(prev||[x-.01,y]));m.lineTo(x,y);m.stroke();prev=[x,y];preview()
+}
+paint.onpointermove=stroke;paint.onpointerleave=()=>ring.hidden=true
+$('undo').onclick=()=>{if(historyList.length){pending.mask.putImageData(historyList.pop(),0,0);preview()}}
+function closeEdit(){pending=null;historyList=[];document.body.classList.remove('edit');paint.hidden=ring.hidden=$('tools').hidden=true;note()}
+$('cancel').onclick=closeEdit
+$('apply').onclick=()=>{
+ let obj=pending,a=obj.mask.getImageData(0,0,obj.photo.width,obj.photo.height).data
+ if(!a.some((v,i)=>i%4===3&&v>120)||!a.some((v,i)=>i%4===3&&v<20))return note('Выделите человека и оставьте часть фона свободной.',2400)
+ closeEdit();show(obj)
+}
+
+function restore(src,alpha,w,h){
+ let out=ctx(w,h);out.drawImage(src,0,0)
+ let image=out.getImageData(0,0,w,h),a=image.data,N=w*h,d=new Uint16Array(N),pad=Math.max(4,Math.round(Math.min(w,h)*.022))
+ let top=h,bottom=0,left=w,right=0,total=0
+ for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){
+  let v=alpha[i*4+3]
+  if(v>120){top=Math.min(top,y);bottom=Math.max(bottom,y);left=Math.min(left,x);right=Math.max(right,x);total++}
+  d[i]=v>22?0:1+Math.min(x?d[i-1]:30000,y?d[i-w]:30000)
+ }
+ let far=0
+ for(let y=h-1,i=N-1;y>=0;y--)for(let x=w-1;x>=0;x--,i--){
+  d[i]=Math.min(d[i],1+Math.min(x<w-1?d[i+1]:30000,y<h-1?d[i+w]:30000));far=Math.max(far,d[i])
+ }
+ pad=Math.min(pad,Math.max(0,far-1))
+ // Fit a smooth background from known pixels at progressively coarser scales.
+ let layers=[],W=w,H=h,b=new Float32Array(4*N)
+ for(let i=0;i<N;i++)if(d[i]>pad){
+  let j=i*4;b[j]=a[j];b[j+1]=a[j+1];b[j+2]=a[j+2];b[j+3]=1
+ }
+ while(W>1||H>1){
+  layers.push([b,W,H]);let ww=Math.ceil(W/2),hh=Math.ceil(H/2),q=new Float32Array(ww*hh*4)
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+   let i=4*(y*W+x),j=4*((y>>1)*ww+(x>>1))
+   for(let k=0;k<4;k++)q[j+k]+=b[i+k]
+  }
+  for(let j=0;j<q.length;j+=4)if(q[j+3]){for(let k=0;k<3;k++)q[j+k]/=q[j+3];q[j+3]=1}
+  b=q;W=ww;H=hh
+ }
+ while(layers.length){
+  let [q,ww,hh]=layers.pop()
+  for(let y=0;y<hh;y++)for(let x=0;x<ww;x++){
+   let j=(y*ww+x)*4;if(q[j+3])continue
+   let u=Math.max(0,x*.5-.25),v=Math.max(0,y*.5-.25),i=((v|0)*W+(u|0))*4,ix=(u|0)<W-1?4:0,iy=(v|0)<H-1?4*W:0
+   u%=1;v%=1
+   for(let k=i;k<i+3;k++)q[j+k-i]=(1-v)*((1-u)*b[k]+u*b[k+ix])+v*((1-u)*b[k+iy]+u*b[k+ix+iy])
+  }
+  b=q;W=ww;H=hh
+ }
+ let seed=35
+ for(let y=0;y<h;y++){
+  for(let x=0;x<w;){
+   if(d[y*w+x]>pad){x++;continue}
+   let L=x-1;while(x<w&&d[y*w+x]<=pad)x++
+   let R=x,li=L,ri=R
+   while(li>=0&&L-li<48&&d[y*w+li]>pad)li--
+   while(ri<w&&ri-R<48&&d[y*w+ri]>pad)ri++
+   let A=[0,0,0],B=[0,0,0]
+   for(let u=li+1;u<=L;u++)for(let k=0;k<3;k++)A[k]+=a[4*(y*w+u)+k]/(L-li)
+   for(let u=R;u<ri;u++)for(let k=0;k<3;k++)B[k]+=a[4*(y*w+u)+k]/(ri-R)
+   for(let xx=L+1;xx<R;xx++){
+    let i=y*w+xx,j=4*i,f=(xx-L)/(R-L),mix=1-d[i]/(pad+1)
+    let noise=(((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)-.5)*5
+    for(let k=0;k<3;k++){
+     let row=(L===li?b[j+k]:A[k])*(1-f)+(ri===R?b[j+k]:B[k])*f
+     a[j+k]+=mix*(.76*b[j+k]+.24*row+noise-a[j+k])
+    }
+   }
+  }
+ }
+ out.putImageData(image,0,0)
+ return {out,top,bottom,left,right,total}
+}
+
+
+const c=$('screen'),g=c.getContext('webgl2',{alpha:false,antialias:false})
+if(!g)$('err').textContent='Включите поддержку WebGL 2 в браузере.'
+function start(im,custom){
+let textures=[],raf,box,clean,seed=71,rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+if(!g)throw Error('Для эффекта нужен WebGL 2. Включите аппаратное ускорение браузера.')
+const W=im.width,H=im.height,make=()=>{let a=document.createElement('canvas');a.width=W;a.height=H;return a.getContext('2d',{willReadFrequently:true})}
+let m=make()
+m.drawImage(custom.canvas,0,0)
+let mask=m.getImageData(0,0,W,H),data=mask.data
+box=restore(im,data,W,H);clean=box.out
+let noise=Float32Array.from({length:65536},()=>rand()-.5)
+function n(x,y,s){
+ x/=s;y/=s;let i=(Math.floor(x)&255)+((Math.floor(y)&255)<<8)
+ x-=Math.floor(x);y-=Math.floor(y);x*=x*(3-2*x);y*=y*(3-2*y)
+ return (noise[i]*(1-x)+noise[(i+1)&65535]*x)*(1-y)+(noise[(i+256)&65535]*(1-x)+noise[(i+257)&65535]*x)*y
+}
+let pts=[]
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+ let i=(x+y*W)*4,a=data[i+3]
+ let b=n(x,y,74),f=n(x+18*b,y,19),j=n(x,y,5),r=rand()
+ let t=1.44+3.68*(1-(y-box.top)/Math.max(1,box.bottom-box.top))-.81*((x-box.left)/Math.max(1,box.right-box.left)-.5)+.73*b+.39*f+.21*j+.13*r
+ t=Math.max(1.05,Math.min(5.8,t))
+ data[i]=a;data[i+1]=Math.round(t*40);data[i+2]=Math.max(0,Math.min(255,128+135*f+105*j+85*(r-.5)));data[i+3]=255
+ if(a>120&&rand()<Math.min(.83,135000/box.total))pts.push(x+.5,y+.5,data[i+1]/40,rand(),rand(),rand())
+}
+m.putImageData(mask,0,0)
+function tex(k,src){
+ g.activeTexture(g.TEXTURE0+k);let tx=g.createTexture();textures.push(tx);g.bindTexture(g.TEXTURE_2D,tx)
+ g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,src)
+ for(let p of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,p,g.CLAMP_TO_EDGE)
+ g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR)
+}
+tex(0,im);tex(1,clean.canvas);tex(2,m.canvas)
+let head=`#version 300 es
+precision highp float;
+uniform float t;
+uniform vec2 span;
+uniform sampler2D pic,wall,map;
+const vec2 size=vec2(${W}.,${H}.);
+float sat(float x){return clamp(x,0.,1.);}
+float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+`
+function program(v,f){
+ let p=g.createProgram()
+ for(let [type,src] of [[g.VERTEX_SHADER,v],[g.FRAGMENT_SHADER,f]]){
+ let s=g.createShader(type);g.shaderSource(s,head+src);g.compileShader(s)
+ if(!g.getShaderParameter(s,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(s))
+ g.attachShader(p,s);g.deleteShader(s)}
+ g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p))
+ g.useProgram(p);['pic','wall','map'].forEach((k,i)=>g.uniform1i(g.getUniformLocation(p,k),i))
+ return p
+}
+let base=program(`
+out vec2 pos;
+void main(){
+ vec2 q=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);
+ pos=q*span*vec2(.5,-.5)+size*.5;
+ gl_Position=vec4(q,0.,1.);
+}`,`
+in vec2 pos;out vec4 color;
+void main(){
+ vec2 uv=pos/size;
+ vec3 src=texture(pic,uv).rgb,bg=texture(wall,uv).rgb;
+ vec3 m=texture(map,uv).rgb;
+ float age=t-m.g*6.375;
+ float worn=smoothstep(-.38,.04,age+.23*(m.b-.5));
+ float cut=smoothstep(-.022,.022,age);
+ float l=dot(src,vec3(.25,.65,.1));
+ vec3 crust=vec3(.98,.91,.84)*(.045+l*.42+.33*pow(m.b,2.4));
+ vec3 body=mix(src,crust,worn*m.r);
+ vec3 col=mix(body,bg,cut);
+ if(any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.))))col=vec3(.038,.041,.052);
+ float dt=t-1.04;
+ if(dt>-.21&&dt<1.46){
+  vec2 epic=vec2(${((box.left+box.right)*.5).toFixed(2)},${(box.top+(box.bottom-box.top)*.31).toFixed(2)});
+  vec2 q=(pos-epic)/max(size.x,size.y);
+  float d=length(q),a=atan(q.y,q.x+.00001);
+  float onset=smoothstep(-.17,0.,dt),after=max(dt,0.);
+  float heat=onset*exp(-after*4.6);
+  float pulse=smoothstep(-.042,0.,dt)*exp(-after*9.);
+  float rim=d-.025-1.22*after;
+  float wave=exp(-abs(rim)*29.)*heat;
+  float rays=pow(.5+.5*sin(a*18.+1.8*sin(7.*a)),5.);
+  float star=exp(-abs(q.y)*155.-abs(q.x)*3.2);
+  vec3 warm=vec3(1.,.72,.41),cool=vec3(.62,.81,1.);
+  col*=1.-.19*smoothstep(-.21,-.055,dt)*(1.-onset);
+  col+=warm*heat*(1.9*exp(-d*7.5)+.28*rays*exp(-d*4.));
+  col+=mix(warm,cool,smoothstep(.03,.24,after))*wave*.54;
+  col+=pulse*(vec3(.78,.76,.71)+vec3(1.,.92,.74)*star*1.35);
+  col+=cool*heat*.18*exp(-d*1.6);
+ }
+
+ color=vec4(col,1.);
+}`)
+let dust=program(`
+layout(location=0) in vec3 origin;
+layout(location=1) in vec3 rng;
+out vec4 ink;out vec2 local;flat out float id;
+void main(){
+ float a=t-origin.z+.04;
+ float r=rng.x,h=rng.y,z=rng.z;
+ float life=1.15+1.86*h;
+ if(a<0.||a>life){gl_Position=vec4(3.,3.,0.,1.);return;}
+ vec2 p=origin.xy;
+ float big=pow(r,18.);
+ float phase=p.y*.033+p.x*.017;
+ float wave=sin(phase+a*3.)+cos(p.y*.014-a*2.);
+ float u=a*(1.-exp(-a*3.));
+ float scatter=sin(z*62.8);
+ vec2 move=vec2(137.+205.*h+68.*wave+60.*scatter,-102.-101.*z+58.*cos(phase+a*2.)+38.*sin(h*72.)+big*83.);
+ move+=vec2(sin(phase*2.+a*4.+z),cos(phase*2.+a*4.+z))*35.;
+ vec2 center=p+move*u+vec2(scatter,cos(r*150.))*sqrt(a)*18.;
+ center=p+(center-p)*max(size.x,size.y)/1248.;center.y=min(size.y-1.-5.*r,center.y);
+ float fade=1.-smoothstep(.38,1.,a/life);
+ float radius=(.72+1.03*z+big*(3.+h*5.))*(.47+.53*fade)*(1.+a*.22);
+ if(r<.012) radius=23.+u*38.;
+ float theta=z*34.+a*(h-.52)*13.;
+ local=vec2((gl_VertexID==1||gl_VertexID==2)?1.:-1.,gl_VertexID>=2?1.:-1.);
+ vec2 q=local*radius*vec2(1.,.14+.60*abs(cos(theta*1.6)));
+ center+=mat2(cos(theta),sin(theta),-sin(theta),cos(theta))*q;
+ gl_Position=vec4((center-size*.5)*vec2(2.,-2.)/span,0.,1.);
+ vec3 sampleCol=texture(pic,p/size).rgb;
+ float light=pow(abs(sin(theta+phase)),6.);
+ vec3 ash=vec3(1.,.945,.88)*(.038+.16*z+.32*light+.13*h*h);
+ vec3 col=mix(sampleCol,ash,.43+.57*smoothstep(0.,.56,a));
+ ink=vec4(col,fade*smoothstep(0.,.078,a)*(.48+.48*r));
+ id=r<.012?-z-1.:z;
+}`,`
+in vec4 ink;in vec2 local;flat in float id;out vec4 color;
+void main(){
+ if(id<0.){
+ vec2 v=local*6.+id*31.;
+ vec2 f=smoothstep(vec2(0.),vec2(1.),fract(v));v=floor(v);
+ float w=mix(mix(hash(v),hash(v+vec2(1,0)),f.x),mix(hash(v+vec2(0,1)),hash(v+1.),f.x),f.y);
+ float soft=pow(max(0.,1.-dot(local,local)),2.);
+ color=vec4(vec3(.23,.222,.217)*(.67+w),soft*ink.a*.17*w);return;}
+ float d=length(local)+.28*hash(floor(local*4.)+id*57.)+.11*sin(5.*local.x+id*30.);
+ color=vec4(ink.rgb*(.78+.28*hash(floor(local*2.)+id)),ink.a*(1.-smoothstep(.84,1.13,d)));
+}`)
+let vao=g.createVertexArray();g.bindVertexArray(vao);let buf=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,buf)
+g.bufferData(g.ARRAY_BUFFER,new Float32Array(pts),g.STATIC_DRAW)
+for(let i=0;i<2;i++){g.enableVertexAttribArray(i);g.vertexAttribPointer(i,3,g.FLOAT,false,24,i*12);g.vertexAttribDivisor(i,1)}
+g.bindVertexArray(null);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA)
+
+let t=0,playing=true,rate=1,last=0,seek=$('seek'),play=$('play'),timer
+function draw(){
+ let span=Math.max(H,W*c.height/c.width)
+ for(let p of [base,dust]){
+ if(p===dust&&(t<.8||t>=8.95))continue
+ g.useProgram(p);g.uniform1f(g.getUniformLocation(p,'t'),t)
+ g.uniform2f(g.getUniformLocation(p,'span'),span*c.width/c.height,span)
+ if(p===base){g.disable(g.BLEND);g.drawArrays(g.TRIANGLES,0,3)}
+ else{g.enable(g.BLEND);g.bindVertexArray(vao);g.drawArraysInstanced(g.TRIANGLE_FAN,0,4,pts.length/6);g.bindVertexArray(null)}
+ }
+ seek.value=t;seek.style.setProperty('--p',t/9*100+'%');$('time').value='0:0'+Math.floor(t)+' / 0:09'
+}
+function resize(){if(exporting)return;
+ let d=Math.min(devicePixelRatio,1.75,1950/innerHeight,3200/innerWidth)
+ c.width=Math.round(innerWidth*d);c.height=Math.round(innerHeight*d);g.viewport(0,0,c.width,c.height);draw()
+}
+function ui(){
+ play.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" style="fill:currentColor"><path d="'+(playing?'M6 5h3v14H6zM15 5h3v14h-3z':t>=9?'M4 10a8.3 8.3 0 1 1 1 7M4 4v6h6':'M6 4v16l13-8z')+'"/></svg>'
+ if(t>=9)play.firstChild.style.fill='none'
+ document.body.classList.remove('hide');clearTimeout(timer)
+ if(playing)timer=setTimeout(()=>document.body.classList.add('hide'),1250)
+}
+function run(v){if(exporting)return;silence();if(v&&t>=9)t=0;playing=v;if(v){enableAudio();soundAt(t,rate)}last=performance.now();ui();draw()}
+function frame(now){
+ if(playing&&!document.hidden){
+ t=Math.min(9,t+Math.max(0,Math.min(.5,(now-last)/1000))*rate)
+ draw();if(t>=9){playing=false;ui()}
+ }
+ last=now;raf=requestAnimationFrame(frame)
+}
+play.onclick=c.onclick=()=>{if(!busy&&!pending)run(!playing)}
+$('again').onclick=()=>{t=0;run(true)}
+$('speed').onclick=()=>{rate=rate===1?.5:rate===.5?.25:rate===.25?1.5:1;if(playing)soundAt(t,rate);$('speed').textContent=String(rate).replace('.',',')+'×'}
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+seek.oninput=()=>{t=+seek.value;run(false)}
+onkeydown=e=>{if(pending||busy)return;if(e.code==='Space'){e.preventDefault();run(!playing)}if(e.code==='KeyR')$('again').click();if(e.code==='KeyF')$('full').click()
+if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();t=Math.min(9,Math.max(0,t+(e.key==='ArrowRight'?.1:-.1)));run(false)}}
+$('sound').onchange=()=>{
+ enableAudio()
+ if($('sound').selectedIndex){t=0;run(true)}else silence()
+}
+$('save').onclick=async()=>{
+ if(busy||pending||exporting)return
+ if(!window.VideoEncoder||!window.VideoFrame)return note('Для MP4 откройте файл в современном Edge или Chrome с поддержкой H.264.',5500)
+ let old=t,enc,fail,track=sounds[$('sound').selectedIndex]
+ run(false);lock(true);exporting=true;cancelled=false
+ $('exporting').hidden=false;$('progress').value=0;$('percent').textContent='Подготовка MP4…'
+ try{
+  await tick()
+  const k=Math.min(1920/Math.max(W,H),Math.sqrt(2073600/(W*H)))
+  let width=Math.max(16,2*Math.round(W*k/2)),height=Math.max(16,2*Math.round(H*k/2))
+  let config
+  for(let codec of ['avc1.64002a','avc1.4d002a','avc1.42002a']){
+   let candidate={codec,width,height,framerate:30,bitrate:18000000,latencyMode:'realtime',avc:{format:'avc'}}
+   if((await VideoEncoder.isConfigSupported(candidate)).supported){config=candidate;break}
+  }
+  if(!config)throw Error('codec')
+  let target=new Mp4Muxer.ArrayBufferTarget(),mux=new Mp4Muxer.Muxer({target,video:{codec:'avc',width,height},...(track?{audio:{codec:'aac',sampleRate:48000,numberOfChannels:2}}:{}),fastStart:'in-memory'})
+  enc=new VideoEncoder({output:(chunk,meta)=>{try{mux.addVideoChunk(chunk,meta)}catch(e){fail=e}},error:e=>fail=e})
+  enc.configure(config)
+  c.width=width;c.height=height;g.viewport(0,0,width,height)
+  for(let i=0;i<270;i++){
+   if(cancelled)return
+   if(fail)throw fail
+   t=i/30;draw()
+   const ts=Math.round(i*1e6/30),frame=new VideoFrame(c,{timestamp:ts,duration:Math.round((i+1)*1e6/30)-ts})
+   try{enc.encode(frame,{keyFrame:i%60===0})}finally{frame.close()}
+   $('progress').value=i+1;$('percent').textContent='MP4 · '+width+' × '+height+' · '+Math.floor((i+1)/2.7)+' %'
+   if(i%3===0||enc.encodeQueueSize>5)do{await new Promise(r=>setTimeout(r,5))}while(enc.encodeQueueSize>5&&!fail&&!cancelled)
+  }
+  await enc.flush();if(fail)throw fail;if(cancelled)return
+  if(track)addSound(mux,track)
+  mux.finalize()
+  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([target.buffer],{type:'video/mp4'}));a.download='Ash-'+Date.now()+'.mp4'
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),120000)
+  note('MP4 готов · '+width+' × '+height+' · 30 кадров/с',2700)
+ }catch(e){console.error(e);note('Не удалось создать MP4. Проверьте поддержку кодирования H.264 в Edge или Chrome.',6000)}
+ finally{
+  if(enc&&enc.state!=='closed')enc.close()
+  exporting=false;lock(false);$('exporting').hidden=true;t=old;resize();ui()
+ }
+}
+
+
+dispose=()=>{silence();cancelAnimationFrame(raf);clearTimeout(timer);g.bindVertexArray(null);g.deleteVertexArray(vao);g.deleteBuffer(buf);for(let tx of textures)g.deleteTexture(tx);g.deleteProgram(base);g.deleteProgram(dust)}
+pause=()=>run(false)
+$('speed').textContent='1×';onpointermove=ui;document.onvisibilitychange=()=>{if(document.hidden&&playing&&!busy)run(false)};onresize=resize;resize();ui();soundAt(0,1);raf=requestAnimationFrame(frame)
+}
+</script><template id="licenses">MediaPipe Tasks Vision and Selfie Multiclass Segmenter · Google LLC
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+</template></html>
