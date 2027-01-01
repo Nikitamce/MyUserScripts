@@ -437,9 +437,10 @@ a {
 .btn--boosty {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, #ff7838 0%, #f15f2c 55%, #d93e18 100%);
+  background: linear-gradient(135deg, #f57c2c 0%, #ee5d25 58%, #e44b1d 100%);
   color: #ffffff;
-  box-shadow: 0 6px 18px rgb(241 95 44 / 0.3);
+  border-color: rgb(255 255 255 / 0.14);
+  box-shadow: 0 6px 20px rgb(238 93 37 / 0.36);
 }
 
 .btn--boosty::after {

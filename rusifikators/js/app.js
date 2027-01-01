@@ -85,11 +85,11 @@
       icon: `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h7l-7 12h7"/><path d="M14 6h6v12h-6z"/><path d="M17 12h3"/></svg>`,
     },
     boosty: {
-      color: "#f15f2c",
+      color: "#ee5d25",
       wide: true,
       wideClass: "res-link--boosty",
       tag: "Boosty",
-      icon: `<svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="M9.75 2 4.5 14.35c-.75 1.8.42 3.88 2.38 4.24L8.6 18.9 7.35 22l9.78-8.2c1.2-.99.65-2.96-.9-3.17l-2.18-.3L16.3 2H9.75Zm1.75 10.2h2.35l-4.2 3.62 1.85-3.62Z"/></svg>`,
+      icon: `<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M9.05 2.5h4.3L10.3 13.05h2.95L8.6 21.5c-3.15-.25-5.05-2.6-4.2-6.1L9.05 2.5Zm6.05 6.45c2.75.45 4.45 2.9 3.7 6.25-.65 3.1-3.15 5.45-6.95 6.1l3.25-6.65h-2.55l2.55-5.7Z"/></svg>`,
     },
     steam: {
       color: "#66c0f4",
