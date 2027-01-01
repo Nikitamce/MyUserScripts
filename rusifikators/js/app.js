@@ -908,7 +908,7 @@
               <span class="res-label">${esc(link.label)}</span>
               <span class="res-note">${esc(link.note || "Ссылка будет добавлена позже")}</span>
             </span>
-            <span class="res-badge-soon">Скоро</span>
+            <span class="res-badge-soon">${esc(link.badge || "Скоро")}</span>
           </button>`;
       })
       .join("");

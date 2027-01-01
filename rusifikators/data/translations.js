@@ -130,8 +130,8 @@ window.CATALOG_DATA = {
             {
               type: "steam",
               label: "Руководство Steam",
-              note: "Гайд по установке в Steam",
-              url: "",
+              note: "Русификатор всей игры Apollo Justice: Ace Attorney Trilogy",
+              url: "https://steamcommunity.com/sharedfiles/filedetails/?id=3856323194",
             },
             {
               type: "gdrive",
@@ -331,8 +331,8 @@ window.CATALOG_DATA = {
             {
               type: "steam",
               label: "Руководство Steam",
-              note: "Гайд по установке в Steam",
-              url: "",
+              note: "Нейро-русификатор всей игры включая музей",
+              url: "https://steamcommunity.com/sharedfiles/filedetails/?id=3858710919",
             },
             {
               type: "gdrive",
@@ -588,8 +588,8 @@ window.CATALOG_DATA = {
             {
               type: "steam",
               label: "Руководство Steam",
-              note: "Гайд по установке в Steam",
-              url: "",
+              note: "Нейро-русификатор игры Ace Attorney Investigations Collection",
+              url: "https://steamcommunity.com/sharedfiles/filedetails/?id=3858892413",
             },
             {
               type: "gdrive",
@@ -917,7 +917,8 @@ window.CATALOG_DATA = {
             {
               type: "steam",
               label: "Руководство Steam",
-              note: "Гайд по установке в Steam",
+              note: "Для этой игры руководство не планируется",
+              badge: "Нет",
               url: "",
             },
             {
